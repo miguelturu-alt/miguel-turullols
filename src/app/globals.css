@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ========== View Transition Theme Switch ========== */
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ========== Base Styles ========== */
+@layer base {
+  :root {
+    --color-bg: 255 253 247;
+    --color-bg-alt: 255 249 230;
+    --color-text: 45 30 15;
+    --color-text-muted: 100 80 60;
+    --color-accent: 168 62 21;
+    --color-accent-hover: 131 48 15;
+    --color-surface: 255 255 255;
+    --color-border: 230 220 200;
+    --color-sky-top: #87CEEB;
+    --color-sky-bottom: #E0F0FF;
+    --scrollbar-bg: #FFF9E6;
+    --scrollbar-thumb: #E06030;
+  }
+
+  .dark {
+    --color-bg: 11 6 24;
+    --color-bg-alt: 20 13 46;
+    --color-text: 235 230 255;
+    --color-text-muted: 180 170 200;
+    --color-accent: 167 139 250;
+    --color-accent-hover: 196 181 253;
+    --color-surface: 30 17 69;
+    --color-border: 60 45 100;
+    --color-sky-top: #0B0618;
+    --color-sky-bottom: #1E1145;
+    --scrollbar-bg: #140D2E;
+    --scrollbar-thumb: #7C3AED;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 4rem;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: rgb(var(--color-bg));
+    color: rgb(var(--color-text));
+    transition: background-color 0.3s ease, color 0.3s ease;
+    font-weight: 400;
+    line-height: 1.7;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  /* Focus styles for AA accessibility */
+  *:focus-visible {
+    outline: 3px solid rgb(var(--color-accent));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Skip to content link */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    padding: 0.75rem 1.5rem;
+    background: rgb(var(--color-accent));
+    color: white;
+    font-weight: 600;
+    border-radius: 0 0 8px 0;
+  }
+  .skip-link:focus {
+    left: 0;
+  }
+}
+
+/* ========== Utility Classes ========== */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ========== Parallax Sections ========== */
+.parallax-section {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ========== Map Path ========== */
+.map-path-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.05s linear;
+}
+
+/* ========== Pin Styles ========== */
+.map-pin {
+  transition: transform 0.3s ease, opacity 0.4s ease;
+}
+
+.map-pin[data-visible="false"] {
+  opacity: 0;
+  transform: scale(0.5) translateY(10px);
+}
+
+.map-pin[data-visible="true"] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+/* ========== Map Content Cards ========== */
+.map-card {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  scrollbar-width: thin;
+}
+
+.map-card::-webkit-scrollbar {
+  width: 4px;
+}
+
+.map-card::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.3);
+}
+
+/* ========== Section Reveal Animations ========== */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ========== Decorative Cloud Animation ========== */
+@keyframes cloudDrift {
+  0%   { transform: translateX(110vw); }
+  100% { transform: translateX(-400px); }
+}
+
+@keyframes cloudDriftRight {
+  0%   { transform: translateX(-400px); }
+  100% { transform: translateX(110vw); }
+}
+
+.cloud {
+  animation: cloudDrift linear infinite;
+}
+
+.cloud-right {
+  animation: cloudDriftRight linear infinite;
+}
+
+/* ========== Star Twinkle Animation ========== */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.08; }
+  50%       { opacity: 0.95; }
+}
+
+.star-twinkle {
+  animation: twinkle ease-in-out infinite;
+}

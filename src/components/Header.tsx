@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
+
+const NAV_ITEMS = [
+  { href: "/autor", label: "Autor" },
+  { href: "/libros", label: "Libros" },
+  { href: "/personajes", label: "Personajes" },
+  { href: "/noticias", label: "Noticias" },
+] as const;
+
+export function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <header
+      className="sticky top-0 z-50 w-full
+        bg-parchment-50/80 dark:bg-night-950/80
+        backdrop-blur-md border-b border-parchment-200/50 dark:border-night-700/50
+        transition-colors duration-300"
+      role="banner"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo */}
+          <a
+            href="/"
+            className="flex items-center gap-2 text-xl font-display font-semibold
+              text-azure-700 dark:text-night-300 hover:text-azure-500 dark:hover:text-night-200
+              transition-colors"
+            aria-label="Ir al inicio"
+          >
+            <span>Miguel Turullols</span>
+          </a>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-1" aria-label="Navegación principal">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="px-4 py-2 rounded-lg text-sm font-medium
+                  text-parchment-800 dark:text-night-200
+                  hover:bg-parchment-200/60 dark:hover:bg-night-700/60
+                  transition-colors duration-200"
+              >
+                {item.label}
+              </a>
+            ))}
+            <ThemeToggle />
+          </nav>
+
+          {/* Mobile menu button */}
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+              className="p-2 rounded-lg text-parchment-800 dark:text-night-200
+                hover:bg-parchment-200/60 dark:hover:bg-night-700/60
+                transition-colors"
+            >
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+                aria-hidden="true"
+              >
+                {menuOpen ? (
+                  <path d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                )}
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Navigation — curtain slide */}
+      <nav
+        id="mobile-menu"
+        aria-label="Menú móvil"
+        aria-hidden={!menuOpen}
+        className={`md:hidden overflow-hidden
+          border-parchment-200/50 dark:border-night-700/50
+          bg-parchment-50/95 dark:bg-night-950/95 backdrop-blur-md
+          transition-[max-height,opacity] duration-300 ease-in-out
+          ${menuOpen
+            ? "max-h-96 opacity-100 border-t"
+            : "max-h-0 opacity-0 border-t-0"
+          }`}
+      >
+        <div className="px-4 py-3 space-y-1">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={() => setMenuOpen(false)}
+              tabIndex={menuOpen ? 0 : -1}
+              className="block px-4 py-3 rounded-lg text-base font-medium
+                text-parchment-800 dark:text-night-200
+                hover:bg-parchment-200/60 dark:hover:bg-night-700/60
+                transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+    </header>
+  );
+}
