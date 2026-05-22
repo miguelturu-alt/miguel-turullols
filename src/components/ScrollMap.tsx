@@ -28,9 +28,9 @@ const SECTIONS: SectionConfig[] = [
 const INTRO_VH = 40;
 const OUTRO_VH = 40;
 
-const TRANSITION_START = 0.90; // fraction of section scroll where path movement begins
-const BOAT_SHOW        = 0.82; // fraction where boat re-appears at marker before departure
-const BOAT_FLIP        = 0.86; // fraction where boat flips to face outgoing direction
+const TRANSITION_START = 0.85; // fraction of section scroll where path movement begins
+const BOAT_SHOW        = 0.75; // fraction where boat re-appears at marker before departure
+const BOAT_FLIP        = 0.80; // fraction where boat flips to face outgoing direction
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    PATH GEOMETRY
@@ -177,7 +177,7 @@ export function ScrollMap() {
   // Fraction along the path (0–1) where each waypoint/marker sits
   const [markerFracs,  setMarkerFracs]  = useState<number[]>([]);
   const isDark      = theme === "dark";
-  const vhPerSection = 200; // unified: same scroll budget for all screen sizes
+  const vhPerSection = 300; // increased: more scroll travel between markers for ship visibility
   const totalVh      = INTRO_VH + SECTIONS.length * vhPerSection + OUTRO_VH;
 
   useEffect(() => {
@@ -260,12 +260,12 @@ export function ScrollMap() {
   const getCardState = useCallback((idx: number) => {
     if (idx !== activeIndex) return { opacity: 0, visible: false };
     let opacity = 1;
-    // Phases: invisible(0–18%) → fade-in(18–26%) → full(26–82%) → fade-out(82–92%) → invisible(92–100%)
-    // 18% head + 8% tail = 26% × 200 vh = 52 vh of clean path travel / marker pause between cards.
-    if      (localProgress < 0.18)  opacity = 0;
-    else if (localProgress < 0.26)  opacity = (localProgress - 0.18) / 0.08;
-    else if (localProgress > 0.92)  opacity = 0;
-    else if (localProgress > 0.82)  opacity = (0.92 - localProgress) / 0.10;
+    // Phases: invisible(0–22%) → fade-in(22–28%) → full(28–72%) → fade-out(72–80%) → invisible(80–100%)
+    // Wider invisible gaps = more visible ship travel between sections
+    if      (localProgress < 0.22)  opacity = 0;
+    else if (localProgress < 0.28)  opacity = (localProgress - 0.22) / 0.06;
+    else if (localProgress > 0.80)  opacity = 0;
+    else if (localProgress > 0.72)  opacity = (0.80 - localProgress) / 0.08;
     return { opacity: Math.max(0, Math.min(1, opacity)), visible: opacity > 0.02 };
   }, [activeIndex, localProgress]);
 
@@ -451,7 +451,7 @@ export function ScrollMap() {
                 style={{ height: "100%" }}
               >
                 {/* Constrain width on large screens; min-h-full ensures overflow scrolls the card */}
-                <div className="max-w-xl mx-auto min-h-full flex flex-col justify-center">
+                <div className="max-w-xl xl:max-w-2xl mx-auto min-h-full flex flex-col justify-center">
                   <SectionContent index={i} isDark={isDark} />
                 </div>
               </div>
@@ -512,8 +512,8 @@ function SectionContent({ index, isDark }: { index: number; isDark: boolean }) {
 /* ── Author ── */
 function AuthorCard({ isDark }: { isDark: boolean }) {
   return (
-    <div className="p-6 sm:p-8 space-y-5 text-center">
-      <h2 className={`font-display text-2xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
+    <div className="p-6 sm:p-8 xl:p-10 space-y-5 text-center">
+      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
         Sobre el autor
       </h2>
 
@@ -524,8 +524,8 @@ function AuthorCard({ isDark }: { isDark: boolean }) {
         <div className={`h-px flex-1 bg-gradient-to-r from-transparent ${isDark ? "via-night-500" : "via-myth-300"} to-transparent`} />
       </div>
 
-      <p className={`text-sm leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}>
-        Periodista, padre y eterno enamorado de la historia.{" "}
+      <p className={`text-sm xl:text-base leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}>
+        Periodista, padre y eterno enamorado de la Historia.{" "}
         <strong>Un narrador que acerca las grandes leyendas del mundo a los más pequeños.</strong>{" "}
         Desde las aventuras de Odiseo hasta los misterios de los dioses nórdicos, Miguel Turullols
         transforma los mitos en historias que atrapan, emocionan y despiertan la curiosidad de los
@@ -563,23 +563,20 @@ const BOOKS = [
 
 function BooksCard({ isDark }: { isDark: boolean }) {
   return (
-    <div className="p-6 sm:p-8 space-y-5">
+    <div className="p-6 sm:p-8 xl:p-10 space-y-5">
       <div>
-        <h2 className={`font-display text-2xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
+        <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
           📚 Libros
         </h2>
       </div>
-      <div className={`space-y-3 text-sm leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}>
+      <div className={`space-y-3 text-sm xl:text-base leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}>
         <p>
           Las historias antiguas vuelven a cobrar vida para nuevas generaciones. Mitos y
           aventuras de Grecia, Roma y los grandes imperios del pasado, adaptados con todo el
           cariño del mundo para que los jóvenes lectores de hoy puedan vivirlos por primera
           vez… y los mayores volver a enamorarse de ellos.
         </p>
-        <p className={`text-xs leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
-          Héroes despistados, diosas impacientes, monstruos terroríficos y compañeros de viaje
-          que nadie esperaba. La gran aventura está a punto de empezar.
-        </p>
+
       </div>
       <a
         href="/libros"
@@ -610,11 +607,11 @@ const CHARACTERS = [
 
 function CharactersCard({ isDark }: { isDark: boolean }) {
   return (
-    <div className="p-6 sm:p-8 space-y-4">
-      <h2 className={`font-display text-2xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
+    <div className="p-6 sm:p-8 xl:p-10 space-y-4">
+      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
         🎭 Personajes
       </h2>
-      <p className={`text-sm ${isDark ? "text-night-300" : "text-parchment-700"}`}>
+      <p className={`text-sm xl:text-base ${isDark ? "text-night-300" : "text-parchment-700"}`}>
         Los protagonistas del gran viaje de regreso a Ítaca
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -665,11 +662,11 @@ const NEWS = [
 
 function NewsCard({ isDark }: { isDark: boolean }) {
   return (
-    <div className="p-6 sm:p-8 space-y-4">
-      <h2 className={`font-display text-2xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
+    <div className="p-6 sm:p-8 xl:p-10 space-y-4">
+      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
         📰 Noticias
       </h2>
-      <p className={`text-sm leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
+      <p className={`text-sm xl:text-base leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
         El mundo de la mitología no descansa. Adaptaciones cinematográficas, novedades editoriales
         y las últimas noticias del universo mitológico que merecen ser contadas.
       </p>
@@ -728,12 +725,12 @@ function CuriositiesCard({ isDark }: { isDark: boolean }) {
   const item = pool[dayOfYear % pool.length];
 
   return (
-    <div className="p-6 sm:p-8 space-y-5">
+    <div className="p-6 sm:p-8 xl:p-10 space-y-5">
       <div>
-        <h2 className={`font-display text-2xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
+        <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
           ✨ Curiosidades
         </h2>
-        <p className={`mt-2 text-sm leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
+        <p className={`mt-2 text-sm xl:text-base leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
           {isDark ? "Secretos del norte que pocos conocen" : "Maravillas del mundo clásico"}
         </p>
       </div>
@@ -748,7 +745,7 @@ function CuriositiesCard({ isDark }: { isDark: boolean }) {
             <h3 className={`text-base font-bold ${isDark ? "text-night-200" : "text-myth-700"}`}>
               {item.title}
             </h3>
-            <p className={`text-sm leading-relaxed ${isDark ? "text-night-300" : "text-parchment-800"}`}>
+            <p className={`text-sm xl:text-base leading-relaxed ${isDark ? "text-night-300" : "text-parchment-800"}`}>
               {item.fact}
             </p>
           </div>
@@ -775,8 +772,8 @@ function ContactCard({ isDark }: { isDark: boolean }) {
   }
 
   return (
-    <div className="p-6 sm:p-8 space-y-5">
-      <h2 className={`font-display text-2xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
+    <div className="p-6 sm:p-8 xl:p-10 space-y-5">
+      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
         ✉️ Contacto
       </h2>
 

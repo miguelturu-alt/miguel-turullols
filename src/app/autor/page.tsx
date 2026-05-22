@@ -77,31 +77,44 @@ export default function AutorPage() {
                 siempre.
               </p>
               <p>
-                Sin embargo, soy periodista. ¿Por qué? Pues no lo sé ni yo. También me gustaba
-                escribir e inventar así que… supongo que la decisión se tomó sola…
+                Sin embargo, soy periodista. ¿Por qué? Pues no lo sé ni yo. Supongo que porque
+                me gusta escribir y comunicar y porque creo que el buen periodismo es contar
+                historias del presente que vienen del ayer.
               </p>
               <p>
-                En todo caso, siempre me ha acompañado la pasión por la historia. Siempre. Y allá
-                dónde haya ido, ¿eh? Me acompañó a Madrid, a Irlanda, a Nueva York, a Croacia…
+                En todo caso, la pasión por la Historia nunca me abandonó. Me acompañó en todos
+                los lugares en los que he tenido la suerte de vivir, como Madrid, Irlanda, Nueva
+                York o Croacia.
               </p>
               <p>
-                Al final, de vuelta a Pamplona, me cogió de las manos, me miró a los ojos y me
-                dijo: ¿quieres hacerme el favor de ponerte a escribir novelas infantiles
-                históricas? Y claro, quién soy yo para decirle que no a la Historia. Historia con
-                mayúsculas y con bastante mal genio por lo que parece…
+                Pero al final, quizá cansada de tanto seguirme, de vuelta en Pamplona me cogió
+                de las manos, me miró a los ojos y me dijo: ¿quieres hacerme el favor de ponerte
+                a escribir novelas infantiles históricas? Y claro, quién soy yo para decirle que
+                no a la Historia. Historia con mayúsculas y con bastante mal genio por lo que
+                parece…
               </p>
               <p>
-                Podría ser que esta última parte no sea del todo cierta. Ya te he dicho que tengo
-                mucha imaginación y que me gusta inventar…
+                Podría ser que esta última parte no sea del todo cierta. Que esté algo adornada.
               </p>
               <p>
-                Lo cierto es que soy padre de tres y, a la mayor, con sólo cuatro añitos, le
-                contaba por las noches algunos episodios de la mitología clásica. ¡Y le
-                encantaban! ¡Y a mí me encantaba que le encantaran!
+                La verdad verdadera de por qué escribo también es bonita. Soy padre de tres y, a
+                la mayor, con sólo cuatro añitos, le contaba por las noches algunos episodios de
+                la mitología clásica. ¡Y le encantaban! ¡Y a mí me encantaba que le encantaran!
               </p>
               <p>
-                Y para regocijo de este frikis maximus de la historia, me pedía más historias
-                como la del <em>"Caballo de madera"</em>.
+                Y para regocijo de este <em>frikis maximus</em> de la historia, me pedía más
+                historias como la del {'"'}Caballo de madera{'"'}.
+              </p>
+              <p>
+                Así que me puse manos a la obra y comencé a escribirle historias sobre mitología
+                clásica. Ahora también he introducido mitología nórdica a solicitud de mi querida
+                niña mandona.
+              </p>
+              <p>
+                Y ella misma, entusiasmada por lo que le escribía, me animó a publicar lo que
+                escribía. Que a veces es lo más difícil. Armarse de valor, enfrentar el síndrome
+                del impostor, y compartir con todo el mundo lo que nace del interior de esa
+                cabecita (o cabezón) llena de disparates, ilusión y pasión por la historia.
               </p>
             </div>
 

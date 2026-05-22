@@ -40,10 +40,6 @@ export function Books() {
             cariño del mundo para que los jóvenes lectores de hoy puedan vivirlos por primera
             vez… y los mayores volver a enamorarse de ellos.
           </p>
-          <p className="mt-4 text-base leading-relaxed text-parchment-700 dark:text-night-400">
-            Héroes despistados, diosas impacientes, monstruos terroríficos y compañeros de viaje
-            que nadie esperaba. La gran aventura está a punto de empezar.
-          </p>
 
           <Link
             href="/libros"

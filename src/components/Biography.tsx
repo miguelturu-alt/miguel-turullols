@@ -34,7 +34,7 @@ export function Biography() {
           </div>
 
           <p className="text-lg sm:text-xl leading-relaxed text-parchment-800 dark:text-night-200 mb-10">
-            Periodista, padre y eterno enamorado de la historia.{" "}
+            Periodista, padre y eterno enamorado de la Historia.{" "}
             <strong>Un narrador que acerca las grandes leyendas del mundo a los más pequeños.</strong>{" "}
             Desde las aventuras de Odiseo hasta los misterios de los dioses nórdicos, Miguel Turullols
             transforma los mitos en historias que atrapan, emocionan y despiertan la curiosidad de los
