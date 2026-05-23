@@ -54,36 +54,32 @@ function getWaypoints(w: number, h: number) {
 }
 
 function buildPath(w: number, h: number): string {
-  // Sweeping S-curves: control points sit at the horizontal centre so the path
-  // exits/enters each waypoint horizontally, creating the sweeping arc style
-  // where each curve bows through the middle of the canvas.
+  // Diagonal S-curves: each control point is pulled partway toward the
+  // horizontal centre, so the path exits/enters every waypoint at a diagonal
+  // angle — open, arc-like appearance with no sharp V-corners in the middle.
   const wps   = getWaypoints(w, h);
   const start = { x: w / 2, y: h * 0.12 };
   const end   = { x: w / 2, y: h * 0.96 };
   const midX  = w / 2;
+  const kx    = 0.45; // horizontal pull toward centre (0 = vertical S; 1 = V-shape)
+  const ky    = 0.50; // vertical tension
 
-  let d = `M ${start.x.toFixed(1)},${start.y.toFixed(1)}`;
+  // Treat start and end as extra waypoints so one loop covers everything
+  const pts = [start, ...wps, end];
 
-  // start (centre) → wp[0] (right edge): arc that sweeps right then down
-  const wp0 = wps[0];
-  d += ` C ${(midX + (wp0.x - midX) * 0.9).toFixed(1)},${start.y.toFixed(1)}`
-     + ` ${wp0.x.toFixed(1)},${(start.y + (wp0.y - start.y) * 0.1).toFixed(1)}`
-     + ` ${wp0.x.toFixed(1)},${wp0.y.toFixed(1)}`;
-
-  // wp[i-1] → wp[i]: exit horizontally toward midX, cross, arrive horizontally
-  for (let i = 1; i < wps.length; i++) {
-    const a = wps[i - 1];
-    const b = wps[i];
-    d += ` C ${midX.toFixed(1)},${a.y.toFixed(1)}`
-       + ` ${midX.toFixed(1)},${b.y.toFixed(1)}`
+  let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a  = pts[i - 1];
+    const b  = pts[i];
+    const dy = b.y - a.y;
+    const c1x = a.x + (midX - a.x) * kx;
+    const c1y = a.y + dy * ky;
+    const c2x = b.x + (midX - b.x) * kx;
+    const c2y = b.y - dy * ky;
+    d += ` C ${c1x.toFixed(1)},${c1y.toFixed(1)}`
+       + ` ${c2x.toFixed(1)},${c2y.toFixed(1)}`
        + ` ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
   }
-
-  // wp[last] (left edge) → end (centre): arc that sweeps right then down
-  const lastWp = wps[wps.length - 1];
-  d += ` C ${midX.toFixed(1)},${lastWp.y.toFixed(1)}`
-     + ` ${end.x.toFixed(1)},${(lastWp.y + (end.y - lastWp.y) * 0.9).toFixed(1)}`
-     + ` ${end.x.toFixed(1)},${end.y.toFixed(1)}`;
 
   return d;
 }
@@ -396,7 +392,6 @@ export function ScrollMap() {
                 key={i}
                 style={{
                   opacity: 1,
-                  transform: "scale(1)",
                   transformOrigin: `${wp.x}px ${wp.y}px`,
                   transition: `opacity 0.5s ease ${i * 100}ms, transform 0.5s cubic-bezier(0.34,1.56,0.64,1) ${i * 100}ms`,
                 }}
