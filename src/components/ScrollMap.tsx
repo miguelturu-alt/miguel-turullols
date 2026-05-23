@@ -54,31 +54,59 @@ function getWaypoints(w: number, h: number) {
 }
 
 function buildPath(w: number, h: number): string {
-  // Diagonal S-curves: each control point is pulled partway toward the
-  // horizontal centre, so the path exits/enters every waypoint at a diagonal
-  // angle — open, arc-like appearance with no sharp V-corners in the middle.
-  const wps   = getWaypoints(w, h);
-  const start = { x: w / 2, y: h * 0.12 };
-  const end   = { x: w / 2, y: h * 0.96 };
-  const midX  = w / 2;
-  const kx    = 0.45; // horizontal pull toward centre (0 = vertical S; 1 = V-shape)
-  const ky    = 0.50; // vertical tension
+  // Race-track layout: smooth connecting arcs across the width, plus a U-turn
+  // arc at each marker so the waypoint sits at the outer apex — never a vertex.
+  //
+  //  ─────────────────────────╮  ← connecting arc (crosses full width)
+  //  marker (apex)            │
+  //  ─────────────────────────╯  ← back out after the turn
+  //
+  const wps  = getWaypoints(w, h);
+  const midX = w / 2;
+  const inset = 72;          // px pulled back from the edge: entry/exit setback
+  const vgap  = h * 0.055;  // half-height of each U-turn arc
 
-  // Treat start and end as extra waypoints so one loop covers everything
-  const pts = [start, ...wps, end];
+  // For each waypoint compute entry, exit and the bezier control-x.
+  // The control-x formula guarantees the t=0.5 apex lands exactly on wp.x:
+  //   0.25*(wp.x−inset) + 0.75*ctrlX = wp.x  →  ctrlX = wp.x + inset/3
+  const turns = wps.map((wp) => {
+    const s = wp.x > midX ? 1 : -1;          // +1 right side, -1 left side
+    return {
+      ex    : wp.x - s * inset,               // entry & exit share same x
+      entryY: wp.y - vgap,
+      exitY : wp.y + vgap,
+      ctrlX : wp.x + s * (inset / 3),         // pushes apex exactly to wp.x
+    };
+  });
 
-  let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
-  for (let i = 1; i < pts.length; i++) {
-    const a  = pts[i - 1];
-    const b  = pts[i];
-    const dy = b.y - a.y;
-    const c1x = a.x + (midX - a.x) * kx;
-    const c1y = a.y + dy * ky;
-    const c2x = b.x + (midX - b.x) * kx;
-    const c2y = b.y - dy * ky;
-    d += ` C ${c1x.toFixed(1)},${c1y.toFixed(1)}`
-       + ` ${c2x.toFixed(1)},${c2y.toFixed(1)}`
-       + ` ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+  // S-curve connector between two points
+  const connect = (fx: number, fy: number, tx: number, ty: number): string => {
+    const dy  = ty - fy;
+    const c1x = fx + (midX - fx) * 0.35;
+    const c1y = fy + dy * 0.45;
+    const c2x = tx + (midX - tx) * 0.35;
+    const c2y = ty - dy * 0.45;
+    return ` C ${c1x.toFixed(1)},${c1y.toFixed(1)}`
+         + ` ${c2x.toFixed(1)},${c2y.toFixed(1)}`
+         + ` ${tx.toFixed(1)},${ty.toFixed(1)}`;
+  };
+
+  const start = { x: midX, y: h * 0.03 };
+  const end   = { x: midX, y: h * 0.96 };
+
+  let d = `M ${start.x.toFixed(1)},${start.y.toFixed(1)}`;
+  d += connect(start.x, start.y, turns[0].ex, turns[0].entryY);
+
+  for (let i = 0; i < turns.length; i++) {
+    const t = turns[i];
+    // U-turn arc: entry → (apex at wp) → exit — symmetric control points
+    d += ` C ${t.ctrlX.toFixed(1)},${t.entryY.toFixed(1)}`
+       + ` ${t.ctrlX.toFixed(1)},${t.exitY.toFixed(1)}`
+       + ` ${t.ex.toFixed(1)},${t.exitY.toFixed(1)}`;
+    // Connect to next turn's entry, or to the end
+    const nx = i + 1 < turns.length ? turns[i + 1].ex     : end.x;
+    const ny = i + 1 < turns.length ? turns[i + 1].entryY : end.y;
+    d += connect(t.ex, t.exitY, nx, ny);
   }
 
   return d;
