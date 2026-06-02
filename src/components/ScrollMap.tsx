@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback, type FormEvent } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -25,12 +26,11 @@ const SECTIONS: SectionConfig[] = [
   { id: "contacto",       label: "Contacto",      cardSide: "right" },
 ];
 
-const INTRO_VH = 40;
-const OUTRO_VH = 40;
-
-const TRANSITION_START = 0.85; // fraction of section scroll where path movement begins
-const BOAT_SHOW        = 0.75; // fraction where boat re-appears at marker before departure
-const BOAT_FLIP        = 0.80; // fraction where boat flips to face outgoing direction
+// Each port now occupies ~one viewport of scroll (was 300vh) — this removes the
+// long "dead zone" where the card sat still while the user kept scrolling.
+const SECTION_VH = 100; // scroll travel per port
+const INTRO_VH   = 30;  // small lead-in before the first port
+const OUTRO_VH   = 60;  // tail after the last port (room + footer reach)
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    PATH GEOMETRY
@@ -146,21 +146,29 @@ function NorseHouseMarker({ x, y, size = 52, glow = false }: { x: number; y: num
    TRAVELER BOAT
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-function TravelerBoat({ pathRef, fraction, totalLen, isDark, isVisible, facingRight }: {
+function TravelerBoat({ pathRef, fraction, totalLen, isDark }: {
   pathRef: React.RefObject<SVGPathElement | null>;
   fraction: number;
   totalLen: number;
   isDark: boolean;
-  isVisible: boolean;
-  facingRight: boolean;
 }) {
-  const [pos, setPos] = useState({ x: -200, y: -200 });
+  const [pos, setPos]                 = useState({ x: -200, y: -200 });
+  const [facingRight, setFacingRight] = useState(true);
+  const lastX = useRef<number | null>(null);
 
   useEffect(() => {
     const p = pathRef.current;
     if (!p || totalLen === 0) return;
-    const pt = p.getPointAtLength(totalLen * Math.min(1, fraction));
+    const f  = Math.min(1, Math.max(0, fraction));
+    const pt = p.getPointAtLength(totalLen * f);
     setPos({ x: pt.x, y: pt.y });
+    // Face the direction of travel, derived from horizontal movement along the path.
+    if (lastX.current !== null) {
+      const dx = pt.x - lastX.current;
+      if      (dx >  0.6) setFacingRight(true);
+      else if (dx < -0.6) setFacingRight(false);
+    }
+    lastX.current = pt.x;
   }, [pathRef, fraction, totalLen]);
 
   const W = 90;
@@ -173,8 +181,7 @@ function TravelerBoat({ pathRef, fraction, totalLen, isDark, isVisible, facingRi
       style={{
         transformOrigin: `${pos.x}px ${pos.y}px`,
         transform: facingRight ? "scaleX(1)" : "scaleX(-1)",
-        opacity: isVisible ? 1 : 0,
-        transition: "transform 0.35s ease, opacity 0.15s ease",
+        transition: "transform 0.3s ease",
       }}
     >
       <image
@@ -193,18 +200,61 @@ function TravelerBoat({ pathRef, fraction, totalLen, isDark, isVisible, facingRi
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 export function ScrollMap() {
-  const { theme }        = useTheme();
-  const containerRef     = useRef<HTMLDivElement>(null);
-  const pathRef          = useRef<SVGPathElement>(null);
-  const [progress,     setProgress]     = useState(0);
-  const [dims,         setDims]          = useState({ w: 1440, h: 900 });
-  const [totalLen,     setTotalLen]     = useState(0);
-  // Fraction along the path (0–1) where each waypoint/marker sits
-  const [markerFracs,  setMarkerFracs]  = useState<number[]>([]);
-  const isDark      = theme === "dark";
-  const vhPerSection = 300; // increased: more scroll travel between markers for ship visibility
-  const totalVh      = INTRO_VH + SECTIONS.length * vhPerSection + OUTRO_VH;
+  const { theme }    = useTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pathRef      = useRef<SVGPathElement>(null);
+  const anchorRefs   = useRef<(HTMLDivElement | null)[]>([]);
 
+  const [progress,    setProgress]    = useState(0);
+  const [dims,        setDims]         = useState({ w: 1440, h: 900 });
+  const [totalLen,    setTotalLen]    = useState(0);
+  // Fraction along the path (0–1) where each waypoint/marker sits
+  const [markerFracs, setMarkerFracs] = useState<number[]>([]);
+  // Index of the port the map is currently resting on (-1 = before the first port)
+  const [activeIndex, setActiveIndex] = useState(-1);
+  // Eased position of the boat along the path (0–1) — animated, not tied to raw scroll
+  const [boatFrac,    setBoatFrac]    = useState(0);
+  // Whether the user dismissed the current port's detail card (frees the page/map)
+  const [cardClosed,  setCardClosed]  = useState(false);
+
+  const isDark  = theme === "dark";
+  const N       = SECTIONS.length;
+  const totalVh = INTRO_VH + N * SECTION_VH + OUTRO_VH;
+
+  /* ── Boat easing: glide toward the active port so the journey is always visible ── */
+  const targetFracRef = useRef(0);
+  const boatRef       = useRef(0);
+  const rafRef        = useRef<number | null>(null);
+  const lastStateRef  = useRef(0); // Track last state value to avoid thrashing
+
+  const animateRef = useRef<(() => void) | null>(null);
+
+  // Define animate once at mount using useCallback without recursion
+  useEffect(() => {
+    const animate = () => {
+      const target = targetFracRef.current;
+      const cur    = boatRef.current;
+      const diff   = target - cur;
+      if (Math.abs(diff) < 0.0006) {
+        boatRef.current = target;
+        flushSync(() => setBoatFrac(target));
+        lastStateRef.current = target;
+        rafRef.current = null;
+        return;
+      }
+      const next = cur + diff * 0.1; // exponential ease → ~0.6–0.9s per hop
+      boatRef.current = next;
+      // Only sync state if value changed significantly to avoid excessive updates
+      if (Math.abs(next - lastStateRef.current) > 0.002) {
+        flushSync(() => setBoatFrac(next));
+        lastStateRef.current = next;
+      }
+      rafRef.current = requestAnimationFrame(animate);
+    };
+    animateRef.current = animate;
+  }, []);
+
+  /* ── Viewport size ── */
   useEffect(() => {
     const update = () => setDims({ w: window.innerWidth, h: window.innerHeight - HEADER_H });
     update();
@@ -212,21 +262,27 @@ export function ScrollMap() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
+  /* ── Enable scroll-snap on <html> only while this map is mounted ── */
+  useEffect(() => {
+    document.documentElement.classList.add("snap-y");
+    return () => document.documentElement.classList.remove("snap-y");
+  }, []);
+
+  /* ── Measure path length + each marker's fraction along the path ── */
   useEffect(() => {
     const p = pathRef.current;
     if (!p) return;
     const id = requestAnimationFrame(() => {
       const len = p.getTotalLength();
       setTotalLen(len);
-      // Find the path fraction closest to each waypoint by sampling
       const wps = getWaypoints(dims.w, dims.h);
       const SAMPLES = 600;
       const fracs = wps.map((wp) => {
         let bestFrac = 0, bestDist = Infinity;
         for (let j = 0; j <= SAMPLES; j++) {
-          const t = j / SAMPLES;
+          const t  = j / SAMPLES;
           const pt = p.getPointAtLength(t * len);
-          const d = Math.hypot(pt.x - wp.x, pt.y - wp.y);
+          const d  = Math.hypot(pt.x - wp.x, pt.y - wp.y);
           if (d < bestDist) { bestDist = d; bestFrac = t; }
         }
         return bestFrac;
@@ -236,6 +292,7 @@ export function ScrollMap() {
     return () => cancelAnimationFrame(id);
   }, [dims]);
 
+  /* ── Scroll → nearest port (activeIndex) + parallax progress ── */
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -245,80 +302,77 @@ export function ScrollMap() {
       const scrollable = container.offsetHeight - (window.innerHeight - HEADER_H);
       const scrolled   = Math.max(0, HEADER_H - rect.top);
       setProgress(scrollable > 0 ? Math.min(1, scrolled / scrollable) : 0);
+
+      // Active port = the anchor whose top is closest to the snap line (header).
+      const anchors   = anchorRefs.current;
+      const sectionPx = (window.innerHeight * SECTION_VH) / 100;
+      const firstTop  = anchors[0]?.getBoundingClientRect().top;
+      if (firstTop == null) return;
+      if (firstTop - HEADER_H > sectionPx * 0.5) { setActiveIndex(-1); return; }
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        if (!a) continue;
+        const d = Math.abs(a.getBoundingClientRect().top - HEADER_H);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      setActiveIndex(best);
     }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
-  const introFrac   = INTRO_VH / totalVh;
-  const sectionFrac = vhPerSection / totalVh;
-
-  const activeIndex = (() => {
-    if (progress < introFrac) return -1;
-    const adj = progress - introFrac;
-    return Math.min(SECTIONS.length - 1, Math.floor(adj / sectionFrac));
-  })();
-
-  const localProgress = (() => {
-    if (activeIndex < 0) return 0;
-    const adj = progress - introFrac - activeIndex * sectionFrac;
-    return Math.min(1, Math.max(0, adj / sectionFrac));
-  })();
-
-  const pathFraction = (() => {
-    if (markerFracs.length === 0) return 0;
-    const N        = SECTIONS.length;
-    if (activeIndex < 0) {
-      return Math.max(0, progress / introFrac) * markerFracs[0];
+  /* ── Point the boat at the active port whenever it (or the geometry) changes ── */
+  useEffect(() => {
+    if (markerFracs.length === 0) return;
+    targetFracRef.current = activeIndex < 0 ? 0 : markerFracs[activeIndex];
+    if (rafRef.current == null && animateRef.current) {
+      rafRef.current = requestAnimationFrame(animateRef.current);
     }
-    const currentFrac = markerFracs[activeIndex];
-    // Path frozen while card is shown; departs in the last 10% of the section.
-    // This guarantees a clean gap (≥ 36 vh) with no card visible between sections.
-    if (localProgress <= TRANSITION_START) return currentFrac;
-    const t     = (localProgress - TRANSITION_START) / (1 - TRANSITION_START);
-    const eased = t * t * (3 - 2 * t); // smoothstep
-    const nextFrac = activeIndex < N - 1 ? markerFracs[activeIndex + 1] : 1.0;
-    return currentFrac + (nextFrac - currentFrac) * eased;
-  })();
+  }, [activeIndex, markerFracs]);
 
-  const getCardState = useCallback((idx: number) => {
-    if (idx !== activeIndex) return { opacity: 0, visible: false };
-    let opacity = 1;
-    // Phases: invisible(0–22%) → fade-in(22–28%) → full(28–72%) → fade-out(72–80%) → invisible(80–100%)
-    // Wider invisible gaps = more visible ship travel between sections
-    if      (localProgress < 0.22)  opacity = 0;
-    else if (localProgress < 0.28)  opacity = (localProgress - 0.22) / 0.06;
-    else if (localProgress > 0.80)  opacity = 0;
-    else if (localProgress > 0.72)  opacity = (0.80 - localProgress) / 0.08;
-    return { opacity: Math.max(0, Math.min(1, opacity)), visible: opacity > 0.02 };
-  }, [activeIndex, localProgress]);
+  useEffect(() => () => { if (rafRef.current != null) cancelAnimationFrame(rafRef.current); }, []);
 
-  const waypoints = getWaypoints(dims.w, dims.h);
-  const pathD     = buildPath(dims.w, dims.h);
-  const drawn     = totalLen * pathFraction;
+  /* ── Reopen the detail whenever the active port changes ── */
+  useEffect(() => { setCardClosed(false); }, [activeIndex]);
+
+  /* ── Navigation: smooth-scroll to a port; the boat follows via the scroll handler ── */
+  const navigateTo = useCallback((i: number) => {
+    setCardClosed(false);
+    const el = anchorRefs.current[i];
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  /* ── Arrow keys step between ports ── */
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      if (activeIndex < 0) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        if (activeIndex < N - 1) { e.preventDefault(); navigateTo(activeIndex + 1); }
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        if (activeIndex > 0) { e.preventDefault(); navigateTo(activeIndex - 1); }
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeIndex, N, navigateTo]);
+
+  /* ── Derived render state ── */
+  const targetFrac = activeIndex < 0 ? 0 : (markerFracs[activeIndex] ?? 0);
+  // The card is shown once the boat has actually docked at its port.
+  const arrived    = activeIndex >= 0 && markerFracs.length > 0 && Math.abs(boatFrac - targetFrac) < 0.012;
+
+  const waypoints = useMemo(() => getWaypoints(dims.w, dims.h), [dims]);
+  const pathD     = useMemo(() => buildPath(dims.w, dims.h), [dims]);
+  const drawn     = totalLen * boatFrac;
   const accent    = isDark ? "#A78BFA" : "#3D6AFF";
-
-  // --- Boat visibility and facing direction ---
-  // incomingFacingRight: direction the boat was traveling when it arrived at the current marker
-  const incomingFacingRight = (() => {
-    if (activeIndex <= 0) return true; // intro or first marker: came from center going right
-    return waypoints[activeIndex].x > waypoints[activeIndex - 1].x;
-  })();
-  // outgoingFacingRight: direction the boat will travel when leaving the current marker
-  const outgoingFacingRight = (() => {
-    if (activeIndex < 0) return true; // intro: heading toward wp[0] (far right)
-    if (activeIndex < SECTIONS.length - 1) {
-      return waypoints[activeIndex + 1].x > waypoints[activeIndex].x;
-    }
-    return false; // last marker (far right) heads toward path end (center) → left
-  })();
-
-  const isBoatVisible  = activeIndex < 0 || localProgress >= BOAT_SHOW;
-  const boatFacingRight = (() => {
-    if (activeIndex < 0) return true; // intro: always going right
-    return localProgress < BOAT_FLIP ? incomingFacingRight : outgoingFacingRight;
-  })();
 
   return (
     <section
@@ -327,13 +381,14 @@ export function ScrollMap() {
       style={{ height: `${totalVh}vh` }}
       aria-label="Mapa interactivo del viaje"
     >
-      {/* Hidden anchors for header nav — placed at localProgress≈0.45 so the card is fully visible on arrival */}
+      {/* Snap anchors — one per port; also the targets for header/CTA hash links */}
       {SECTIONS.map((sec, i) => (
         <div
           key={sec.id}
           id={sec.id}
-          className="absolute w-0 h-0"
-          style={{ top: `${((INTRO_VH + i * vhPerSection + vhPerSection * 0.45) / totalVh) * 100}%` }}
+          ref={(el) => { anchorRefs.current[i] = el; }}
+          className="snap-start absolute w-0 h-0"
+          style={{ top: `${((INTRO_VH + i * SECTION_VH + SECTION_VH * 0.5) / totalVh) * 100}%` }}
         />
       ))}
 
@@ -414,16 +469,26 @@ export function ScrollMap() {
           />
 
           {waypoints.map((wp, i) => {
-            const isGlowing = i === activeIndex && localProgress <= TRANSITION_START;
+            const isGlowing = i === activeIndex && arrived;
             return (
               <g
                 key={i}
+                role="button"
+                tabIndex={0}
+                aria-label={`Navegar hasta ${SECTIONS[i].label}`}
+                onClick={() => navigateTo(i)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigateTo(i); }
+                }}
                 style={{
-                  opacity: 1,
+                  cursor: "pointer",
+                  pointerEvents: "auto",
                   transformOrigin: `${wp.x}px ${wp.y}px`,
-                  transition: `opacity 0.5s ease ${i * 100}ms, transform 0.5s cubic-bezier(0.34,1.56,0.64,1) ${i * 100}ms`,
+                  transition: `transform 0.5s cubic-bezier(0.34,1.56,0.64,1)`,
                 }}
               >
+                {/* Transparent hit area (marker + label) */}
+                <rect x={wp.x - 36} y={wp.y - 46} width={72} height={82} fill="transparent" />
                 {isDark
                   ? <NorseHouseMarker x={wp.x} y={wp.y} size={isGlowing ? 58 : 48} glow={isGlowing} />
                   : <TempleMarker     x={wp.x} y={wp.y} size={isGlowing ? 58 : 48} glow={isGlowing} />
@@ -448,19 +513,19 @@ export function ScrollMap() {
             );
           })}
 
-          <TravelerBoat pathRef={pathRef} fraction={pathFraction} totalLen={totalLen} isDark={isDark} isVisible={isBoatVisible} facingRight={boatFacingRight} />
+          <TravelerBoat pathRef={pathRef} fraction={boatFrac} totalLen={totalLen} isDark={isDark} />
         </svg>
 
-        {/* ── Content panels — full-screen on all devices ── */}
+        {/* ── Content panels — full-screen, fade in once the boat docks at the port ── */}
         {SECTIONS.map((sec, i) => {
-          const { opacity, visible } = getCardState(i);
+          const show = i === activeIndex && arrived && !cardClosed;
           return (
             <div
               key={sec.id}
               role="region"
               aria-label={sec.label}
-              className={`absolute inset-0 flex${!visible ? " pointer-events-none" : ""}`}
-              style={{ opacity }}
+              className={`absolute inset-0 flex${show ? "" : " pointer-events-none"}`}
+              style={{ opacity: show ? 1 : 0, transition: "opacity 0.45s ease" }}
             >
               <div
                 className={`map-card w-full overflow-y-auto shadow-2xl backdrop-blur-xl
@@ -470,13 +535,75 @@ export function ScrollMap() {
                 style={{ height: "100%" }}
               >
                 {/* Constrain width on large screens; min-h-full ensures overflow scrolls the card */}
-                <div className="max-w-xl xl:max-w-2xl mx-auto min-h-full flex flex-col justify-center">
+                <div className="max-w-xl xl:max-w-2xl mx-auto min-h-full flex flex-col justify-center py-14">
                   <SectionContent index={i} isDark={isDark} />
                 </div>
               </div>
+
+              {/* Close button — pinned to the viewport corner, frees the map/page underneath */}
+              <button
+                type="button"
+                aria-label="Cerrar detalle"
+                tabIndex={show ? 0 : -1}
+                onClick={() => setCardClosed(true)}
+                className={`absolute top-4 right-4 z-10 grid place-items-center
+                  w-9 h-9 rounded-full shadow-md transition-colors
+                  ${isDark
+                    ? "bg-night-800/90 text-night-200 hover:bg-night-700 ring-1 ring-night-600/60"
+                    : "bg-white/90 text-parchment-700 hover:bg-white ring-1 ring-parchment-300"}`}
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
           );
         })}
+
+        {/* ── Prev / Next port navigation — appears once a port's detail is open ── */}
+        {[
+          { dir: -1 as const, side: "left",  label: "Puerto anterior",  d: "M15 19l-7-7 7-7", disabled: activeIndex <= 0 },
+          { dir:  1 as const, side: "right", label: "Puerto siguiente", d: "M9 5l7 7-7 7",     disabled: activeIndex >= N - 1 },
+        ].map(({ dir, side, label, d, disabled }) => (
+          <button
+            key={side}
+            type="button"
+            aria-label={label}
+            onClick={() => navigateTo(activeIndex + dir)}
+            disabled={disabled}
+            className={`absolute z-20 grid place-items-center
+              bottom-5 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2
+              w-11 h-11 sm:w-12 sm:h-12 rounded-full shadow-lg backdrop-blur-md
+              transition-all duration-300
+              ${side === "left" ? "left-4 sm:left-5" : "right-4 sm:right-5"}
+              ${arrived && !cardClosed && !disabled ? "opacity-100" : "opacity-0 pointer-events-none"}
+              ${isDark
+                ? "bg-night-900/80 text-night-100 hover:bg-night-700 ring-1 ring-night-500/50"
+                : "bg-white/85 text-myth-700 hover:bg-white ring-1 ring-myth-300/60"}`}
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d={d} />
+            </svg>
+          </button>
+        ))}
+
+        {/* Reopen detail — shown after the card is closed, so the user can return to it */}
+        {activeIndex >= 0 && arrived && cardClosed && (
+          <button
+            type="button"
+            onClick={() => setCardClosed(false)}
+            className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-20
+              inline-flex items-center gap-2 px-5 py-2.5 rounded-full
+              text-sm font-semibold shadow-lg backdrop-blur-md transition-all duration-300
+              hover:-translate-y-0.5
+              ${isDark
+                ? "bg-night-700/90 text-night-100 hover:bg-night-600 ring-1 ring-night-500/50"
+                : "bg-white/90 text-myth-700 hover:bg-white ring-1 ring-myth-300/60"}`}
+          >
+            <span aria-hidden="true">📖</span>
+            Ver detalle de {SECTIONS[activeIndex].label}
+          </button>
+        )}
 
         {/* Scroll hint */}
         <div
@@ -490,15 +617,19 @@ export function ScrollMap() {
           ↓ Desplázate para explorar el mapa
         </div>
 
-        {/* Section progress dots — shown over full-screen card as a subtle overlay */}
+        {/* Section progress dots — clickable shortcuts to each port */}
         {activeIndex >= 0 && (
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 flex flex-row gap-2.5 z-10 pointer-events-none" aria-hidden="true">
-            {SECTIONS.map((_, i) => (
-              <div
+          <div className="absolute top-5 left-1/2 -translate-x-1/2 flex flex-row gap-2.5 z-20">
+            {SECTIONS.map((sec, i) => (
+              <button
                 key={i}
-                className={`rounded-full transition-all duration-500
+                type="button"
+                aria-label={`Navegar hasta ${sec.label}`}
+                aria-current={i === activeIndex}
+                onClick={() => navigateTo(i)}
+                className={`rounded-full transition-all duration-500 hover:scale-125
                   ${ i === activeIndex
-                    ? isDark ? "w-5 h-2 bg-night-300/80" : "w-5 h-2 bg-white/80"
+                    ? isDark ? "w-5 h-2 bg-night-300/90" : "w-5 h-2 bg-white/90"
                     : i < activeIndex
                       ? isDark ? "w-2 h-2 bg-night-400/60" : "w-2 h-2 bg-white/60"
                       : isDark ? "w-2 h-2 bg-night-600/40" : "w-2 h-2 bg-white/30"

@@ -16,7 +16,7 @@ export function Hero() {
   return (
     <section
       id="inicio"
-      className="relative min-h-[calc(100vh-4rem)] flex items-center justify-center overflow-hidden"
+      className="snap-start relative min-h-[calc(100vh-4rem)] flex items-center justify-center overflow-hidden"
       aria-label="Sección de bienvenida"
     >
       {/* Sky gradient background */}

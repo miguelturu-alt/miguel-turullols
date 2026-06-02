@@ -51,12 +51,24 @@
     overflow-x: hidden;
   }
 
+  /* Gentle scroll-snap between ports — enabled only on the home map (see ScrollMap) */
+  html.snap-y {
+    scroll-snap-type: y proximity;
+  }
+
   body {
     background-color: rgb(var(--color-bg));
     color: rgb(var(--color-text));
     transition: background-color 0.3s ease, color 0.3s ease;
     font-weight: 400;
     line-height: 1.7;
+    font-size: 18px;
+  }
+
+  @media (max-width: 768px) {
+    body {
+      font-size: 16px;
+    }
   }
 
   /* Custom scrollbar */
