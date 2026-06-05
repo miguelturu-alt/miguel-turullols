@@ -1,16 +1,79 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Badge, BookGrid, type BookData } from "@/components/ui";
+import { ChapterDownloadButton } from "@/components/ChapterDownloadButton";
 
 export const metadata: Metadata = {
-  title: "La Odisea y Mareticles — Mitología Griega | Miguel Turullols",
+  title: "Mitología Griega — Libros | Miguel Turullols",
   description:
-    "La Odisea y Mareticles: adaptación infantil del clásico griego de Miguel Turullols. El gran viaje de Odiseo acompañado de su mejor amiga Mareticles, rumbo a Ítaca.",
+    "Libros de mitología griega para jóvenes lectores de Miguel Turullols. La Odisea y Mareticles: una adaptación infantil del clásico griego.",
 };
+
+const description = (
+  <div className="space-y-3">
+    <p>
+      Una aventura épica, divertida y llena de mitología… pensada para enganchar a los jóvenes
+      lectores desde la primera página.
+    </p>
+    <p>
+      ¿Y si los niños pudieran descubrir <em>La Odisea</em> de una forma emocionante, accesible… y
+      con bastante más humor del que Odiseo esperaba?
+    </p>
+    <p>
+      Una adaptación para lectores de 8 a 12 años que transforma este gran clásico en una historia
+      dinámica, cercana y llena de acción, respetando los episodios más importantes de la obra
+      original, pero añadiendo ritmo, humor y un nuevo personaje inolvidable:{" "}
+      <strong>Mareticles</strong>.
+    </p>
+    <p>
+      Mareticles es una amiga de la infancia de Odiseo y una auténtica guerrera: valiente, ingeniosa
+      y con un carácter imposible de domar.
+    </p>
+    <p className="font-semibold text-myth-700 dark:text-night-300">
+      Juntos vivirán todas las grandes aventuras de la Odisea:
+    </p>
+    <ul className="list-disc list-inside space-y-1 pl-1">
+      <li>El enfrentamiento con el temible cíclope Polifemo (poco amigo de las visitas).</li>
+      <li>El peligro de las seductoras sirenas (mejor no escucharlas demasiado).</li>
+      <li>Los hechizos de la misteriosa Circe (que tiene sus propias ideas sobre la hospitalidad).</li>
+      <li>La extraña convivencia con la ninfa Calipso (que está un poco chiflada).</li>
+      <li>La rebelión de los nobles de su reino, la isla de Ítaca.</li>
+    </ul>
+    <p>
+      Los dioses del Olimpo estarán muy presentes, especialmente Atenea, que intentará guiar a los
+      protagonistas… siempre que los demás dioses se lo permitan.
+    </p>
+    <p className="font-semibold text-myth-700 dark:text-night-300">Una historia perfecta para:</p>
+    <ul className="list-disc list-inside space-y-1 pl-1">
+      <li>Descubrir la mitología griega de forma divertida.</li>
+      <li>Iniciarse en los grandes clásicos.</li>
+      <li>Fomentar el gusto por la lectura.</li>
+      <li>Disfrutar de aventuras llenas de acción y humor.</li>
+    </ul>
+    <p>
+      Ideal para niños y niñas de 8 a 12 años. Una adaptación fiel, fresca y actual que convierte{" "}
+      <em>La Odisea</em> en una experiencia inolvidable para los lectores más jóvenes.
+    </p>
+  </div>
+);
+
+const BOOKS: BookData[] = [
+  {
+    id: "odisea-mareticles",
+    title: "La Odisea y Mareticles",
+    author: "Miguel Turullols",
+    imageSrc: "https://m.media-amazon.com/images/I/61fQ3lGudaL._SL1499_.jpg",
+    imageAlt: "Portada del libro La Odisea y Mareticles",
+    badge: "🏛️ Mitología Griega",
+    amazonUrl: "https://www.amazon.es/dp/B0H2SBPTKS?ref=ppx_yo2ov_dt_b_fed_asin_title",
+    downloadButton: <ChapterDownloadButton />,
+    description,
+  },
+];
 
 export default function MitologiaGriegaPage() {
   return (
-    <main
-      id="main-content"
+    <div
       className="min-h-screen bg-parchment-50 dark:bg-night-950 pt-28 pb-32 px-4
         transition-colors duration-300"
     >
@@ -36,151 +99,20 @@ export default function MitologiaGriegaPage() {
           Volver a Libros
         </Link>
 
-        <div className="grid md:grid-cols-2 gap-12 lg:gap-20 items-start">
-          {/* Book cover placeholder */}
-          <div className="flex justify-center md:sticky md:top-28">
-            <div
-              className="relative w-64 h-96 rounded-2xl overflow-hidden shadow-2xl
-                bg-gradient-to-br from-myth-400 via-myth-600 to-myth-900
-                flex flex-col items-center justify-center gap-4
-                ring-4 ring-myth-200/60 dark:ring-night-700"
-              role="img"
-              aria-label="Portada del libro La Odisea y Mareticles"
-            >
-              {/* Decorative top ornament */}
-              <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-myth-200/0 via-myth-200/60 to-myth-200/0" />
-
-              <span className="text-8xl drop-shadow-lg" aria-hidden="true">⚡</span>
-
-              <div className="text-center px-6">
-                <p className="text-white font-display font-bold text-2xl leading-tight drop-shadow">
-                  La Odisea
-                </p>
-                <p className="text-myth-100 font-display font-semibold text-lg mt-1 drop-shadow">
-                  y Mareticles
-                </p>
-              </div>
-
-              <p className="text-myth-300 text-xs font-semibold tracking-widest uppercase drop-shadow">
-                Miguel Turullols
-              </p>
-
-              {/* Decorative inner border */}
-              <div
-                className="absolute inset-3 rounded-xl border border-white/20 pointer-events-none"
-                aria-hidden="true"
-              />
-              {/* Decorative bottom ornament */}
-              <div className="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-myth-200/0 via-myth-200/60 to-myth-200/0" />
-            </div>
-          </div>
-
-          {/* Book details */}
-          <div>
-            {/* Category badge */}
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
-                bg-myth-100 dark:bg-myth-900/30 text-myth-700 dark:text-myth-300 mb-5"
-            >
-              🏛️ Mitología Griega
-            </span>
-
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-myth-700 dark:text-night-300 mb-2">
-              La Odisea y Mareticles
-            </h1>
-            <p className="text-parchment-700 dark:text-night-400 text-sm font-medium mb-8">
-              por Miguel Turullols
-            </p>
-
-            {/* Description */}
-            <div className="space-y-4 text-parchment-800 dark:text-night-200 text-base leading-relaxed">
-              <p>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Odiseo, rey de Ítaca,
-                navega por los mares más peligrosos del mundo conocido acompañado de su mejor
-                amiga Mareticles. Juntos enfrentarán criaturas imposibles, dioses caprichosos y
-                tormentas legendarias en un viaje de regreso a casa que nadie olvidará.
-              </p>
-              <p>
-                Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. La diosa Atenea
-                vela por ellos desde el Olimpo, mientras Poseidón conspira para impedirles regresar
-                a Ítaca. ¿Podrán Odiseo y Mareticles superar todas las pruebas que los dioses les
-                tienen preparadas?
-              </p>
-              <p>
-                Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris. Una adaptación
-                llena de humor, emoción y mitología clásica para los jóvenes lectores de hoy.
-                Perfecta para leer en familia y descubrir juntos los secretos de la Antigua Grecia.
-              </p>
-            </div>
-
-            {/* Divider */}
-            <div className="my-8 h-px bg-gradient-to-r from-transparent via-parchment-300 dark:via-night-700 to-transparent" aria-hidden="true" />
-
-            {/* CTA buttons */}
-            <div className="flex flex-col sm:flex-row gap-4">
-              <button
-                disabled
-                aria-disabled="true"
-                title="Próximamente disponible"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl
-                  text-sm font-semibold
-                  bg-parchment-200/60 dark:bg-night-700/60
-                  text-parchment-700 dark:text-night-500
-                  ring-1 ring-parchment-300 dark:ring-night-600
-                  cursor-not-allowed opacity-60"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                Descarga un capítulo de prueba
-              </button>
-
-              <button
-                disabled
-                aria-disabled="true"
-                title="Próximamente disponible"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl
-                  text-sm font-semibold
-                  bg-parchment-200/60 dark:bg-night-700/60
-                  text-parchment-700 dark:text-night-500
-                  ring-1 ring-parchment-300 dark:ring-night-600
-                  cursor-not-allowed opacity-60"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                  />
-                </svg>
-                Enlace a la tienda de Amazon
-              </button>
-            </div>
-
-            <p className="mt-4 text-xs text-parchment-700 dark:text-night-500">
-              Próximamente disponible
-            </p>
-          </div>
+        {/* Heading */}
+        <div className="mb-12">
+          <Badge className="mb-4">🏛️ Mitología Griega</Badge>
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-myth-700 dark:text-night-300">
+            Libros de Mitología Griega
+          </h1>
+          <p className="mt-3 text-parchment-700 dark:text-night-400 text-base">
+            Selecciona un libro para conocer todos los detalles.
+          </p>
         </div>
+
+        {/* Book grid */}
+        <BookGrid books={BOOKS} />
       </div>
-    </main>
+    </div>
   );
 }

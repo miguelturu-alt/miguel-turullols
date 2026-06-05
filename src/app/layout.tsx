@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { BackToTop } from "@/components/ui";
 import "./globals.css";
 
 const quicksand = Quicksand({
@@ -63,6 +64,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <BackToTop />
           <Analytics />
         </ThemeProvider>
       </body>
