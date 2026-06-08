@@ -216,10 +216,18 @@ export function ScrollMap() {
   const [boatFrac,    setBoatFrac]    = useState(0);
   // Whether the user dismissed the current port's detail card (frees the page/map)
   const [cardClosed,  setCardClosed]  = useState(false);
+  // Which section's card is rendered visible — lags behind activeIndex so we get
+  // a proper cross-fade: old card stays up during the boat's journey, then swaps
+  // to the new card on arrival instead of leaving a blank gap.
+  const [displayedIndex, setDisplayedIndex] = useState(-1);
 
   const isDark  = theme === "dark";
   const N       = SECTIONS.length;
   const totalVh = INTRO_VH + N * SECTION_VH + OUTRO_VH;
+
+  /* ── Derived values used in effects below (must precede useEffect calls) ── */
+  const targetFrac = activeIndex < 0 ? 0 : (markerFracs[activeIndex] ?? 0);
+  const arrived    = activeIndex >= 0 && markerFracs.length > 0 && Math.abs(boatFrac - targetFrac) < 0.012;
 
   /* ── Boat easing: glide toward the active port so the journey is always visible ── */
   const targetFracRef = useRef(0);
@@ -341,6 +349,15 @@ export function ScrollMap() {
   /* ── Reopen the detail whenever the active port changes ── */
   useEffect(() => { setCardClosed(false); }, [activeIndex]);
 
+  /* ── Update displayedIndex only once the boat has docked — this prevents
+     the rapid activeIndex oscillations during scroll-snap from causing
+     interrupted CSS transitions, and keeps the previous card visible
+     as a backdrop while the boat travels to the next section. ── */
+  useEffect(() => {
+    if (activeIndex < 0) { setDisplayedIndex(-1); return; }
+    if (arrived && !cardClosed) setDisplayedIndex(activeIndex);
+  }, [arrived, activeIndex, cardClosed]);
+
   /* ── Navigation: smooth-scroll to a port; the boat follows via the scroll handler ── */
   const navigateTo = useCallback((i: number) => {
     setCardClosed(false);
@@ -365,10 +382,6 @@ export function ScrollMap() {
   }, [activeIndex, N, navigateTo]);
 
   /* ── Derived render state ── */
-  const targetFrac = activeIndex < 0 ? 0 : (markerFracs[activeIndex] ?? 0);
-  // The card is shown once the boat has actually docked at its port.
-  const arrived    = activeIndex >= 0 && markerFracs.length > 0 && Math.abs(boatFrac - targetFrac) < 0.012;
-
   const waypoints = useMemo(() => getWaypoints(dims.w, dims.h), [dims]);
   const pathD     = useMemo(() => buildPath(dims.w, dims.h), [dims]);
   const drawn     = totalLen * boatFrac;
@@ -516,16 +529,21 @@ export function ScrollMap() {
           <TravelerBoat pathRef={pathRef} fraction={boatFrac} totalLen={totalLen} isDark={isDark} />
         </svg>
 
-        {/* ── Content panels — full-screen, fade in once the boat docks at the port ── */}
+        {/* ── Content panels — full-screen, cross-fade when the boat changes port ── */}
         {SECTIONS.map((sec, i) => {
-          const show = i === activeIndex && arrived && !cardClosed;
+          // show = true for the card that was last "arrived at" (displayedIndex).
+          // Because displayedIndex only updates on boat arrival, activeIndex
+          // oscillations during scroll-snap never interrupt the CSS transition.
+          // The outgoing card stays at opacity:1 while the boat travels, then both
+          // cards swap together (cross-fade) the moment the boat docks.
+          const show = i === displayedIndex && !cardClosed;
           return (
             <div
               key={sec.id}
               role="region"
               aria-label={sec.label}
               className={`absolute inset-0 flex${show ? "" : " pointer-events-none"}`}
-              style={{ opacity: show ? 1 : 0, transition: "opacity 0.45s ease" }}
+              style={{ opacity: show ? 1 : 0, transition: "opacity 0.5s ease" }}
             >
               <div
                 className={`map-card w-full overflow-y-auto shadow-2xl backdrop-blur-xl
@@ -545,7 +563,7 @@ export function ScrollMap() {
                 type="button"
                 aria-label="Cerrar detalle"
                 tabIndex={show ? 0 : -1}
-                onClick={() => setCardClosed(true)}
+                onClick={() => { setCardClosed(true); setDisplayedIndex(-1); }}
                 className={`absolute top-4 right-4 z-10 grid place-items-center
                   w-9 h-9 rounded-full shadow-md transition-colors
                   ${isDark
@@ -591,7 +609,7 @@ export function ScrollMap() {
         {activeIndex >= 0 && arrived && cardClosed && (
           <button
             type="button"
-            onClick={() => setCardClosed(false)}
+            onClick={() => { setCardClosed(false); setDisplayedIndex(activeIndex); }}
             className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-20
               inline-flex items-center gap-2 px-5 py-2.5 rounded-full
               text-sm font-semibold shadow-lg backdrop-blur-md transition-all duration-300
