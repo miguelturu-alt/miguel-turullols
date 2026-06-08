@@ -617,25 +617,68 @@ export function ScrollMap() {
           ↓ Desplázate para explorar el mapa
         </div>
 
-        {/* Section progress dots — clickable shortcuts to each port */}
+        {/* Section progress dots + scroll direction cues */}
         {activeIndex >= 0 && (
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 flex flex-row gap-2.5 z-20">
-            {SECTIONS.map((sec, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`Navegar hasta ${sec.label}`}
-                aria-current={i === activeIndex}
-                onClick={() => navigateTo(i)}
-                className={`rounded-full transition-all duration-500 hover:scale-125
-                  ${ i === activeIndex
-                    ? isDark ? "w-5 h-2 bg-night-300/90" : "w-5 h-2 bg-white/90"
-                    : i < activeIndex
-                      ? isDark ? "w-2 h-2 bg-night-400/60" : "w-2 h-2 bg-white/60"
-                      : isDark ? "w-2 h-2 bg-night-600/40" : "w-2 h-2 bg-white/30"
-                  }`}
-              />
-            ))}
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 z-20">
+
+            {/* Scroll-up cue — indicates a previous section exists */}
+            <button
+              type="button"
+              aria-label={activeIndex > 0 ? `Sección anterior: ${SECTIONS[activeIndex - 1].label}` : undefined}
+              title={activeIndex > 0 ? SECTIONS[activeIndex - 1].label : undefined}
+              onClick={() => activeIndex > 0 && navigateTo(activeIndex - 1)}
+              tabIndex={arrived && activeIndex > 0 ? 0 : -1}
+              className={[
+                "grid place-items-center w-6 h-4 transition-all duration-500 hover:scale-125",
+                arrived && activeIndex > 0
+                  ? isDark ? "opacity-50 text-night-200 hover:opacity-100 cursor-pointer" : "opacity-50 text-white hover:opacity-100 cursor-pointer"
+                  : "opacity-0 pointer-events-none",
+              ].join(" ")}
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+              </svg>
+            </button>
+
+            {/* Dots row */}
+            <div className="flex flex-row gap-2.5">
+              {SECTIONS.map((sec, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Navegar hasta ${sec.label}`}
+                  aria-current={i === activeIndex}
+                  onClick={() => navigateTo(i)}
+                  className={`rounded-full transition-all duration-500 hover:scale-125
+                    ${ i === activeIndex
+                      ? isDark ? "w-5 h-2 bg-night-300/90" : "w-5 h-2 bg-white/90"
+                      : i < activeIndex
+                        ? isDark ? "w-2 h-2 bg-night-400/60" : "w-2 h-2 bg-white/60"
+                        : isDark ? "w-2 h-2 bg-night-600/40" : "w-2 h-2 bg-white/30"
+                    }`}
+                />
+              ))}
+            </div>
+
+            {/* Scroll-down cue — indicates a next section exists */}
+            <button
+              type="button"
+              aria-label={activeIndex < N - 1 ? `Siguiente sección: ${SECTIONS[activeIndex + 1].label}` : undefined}
+              title={activeIndex < N - 1 ? SECTIONS[activeIndex + 1].label : undefined}
+              onClick={() => activeIndex < N - 1 && navigateTo(activeIndex + 1)}
+              tabIndex={arrived && activeIndex < N - 1 ? 0 : -1}
+              className={[
+                "grid place-items-center w-6 h-4 transition-all duration-500 hover:scale-125",
+                arrived && activeIndex < N - 1
+                  ? isDark ? "opacity-50 text-night-200 hover:opacity-100 cursor-pointer" : "opacity-50 text-white hover:opacity-100 cursor-pointer"
+                  : "opacity-0 pointer-events-none",
+              ].join(" ")}
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
           </div>
         )}
       </div>

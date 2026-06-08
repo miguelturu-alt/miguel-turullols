@@ -18,7 +18,7 @@ export function BackToTop() {
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
       className={[
-        "fixed bottom-6 right-4 sm:right-6 z-40",
+        "fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40",
         "w-11 h-11 rounded-full",
         "flex items-center justify-center",
         "bg-azure-500 dark:bg-night-600 text-white",
