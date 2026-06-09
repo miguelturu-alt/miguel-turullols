@@ -32,6 +32,12 @@ const SECTION_VH = 100; // scroll travel per port
 const INTRO_VH   = 30;  // small lead-in before the first port
 const OUTRO_VH   = 60;  // tail after the last port (room + footer reach)
 
+// Navigation tuning — the map hijacks scroll while a port's card is open and
+// converts each gesture into a discrete port-to-port hop.
+const FADE_MS         = 420; // card fade-out time before the boat departs
+const WHEEL_THRESHOLD = 60;  // accumulated wheel delta needed to commit a hop
+const TOUCH_THRESHOLD = 50;  // swipe distance (px) needed to commit a hop
+
 /* ═══════════════════════════════════════════════════════════════════════════════
    PATH GEOMETRY
    ═══════════════════════════════════════════════════════════════════════════════ */
@@ -146,11 +152,12 @@ function NorseHouseMarker({ x, y, size = 52, glow = false }: { x: number; y: num
    TRAVELER BOAT
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-function TravelerBoat({ pathRef, fraction, totalLen, isDark }: {
+function TravelerBoat({ pathRef, fraction, totalLen, isDark, isMobile = false }: {
   pathRef: React.RefObject<SVGPathElement | null>;
   fraction: number;
   totalLen: number;
   isDark: boolean;
+  isMobile?: boolean;
 }) {
   const [pos, setPos]                 = useState({ x: -200, y: -200 });
   const [facingRight, setFacingRight] = useState(true);
@@ -171,8 +178,8 @@ function TravelerBoat({ pathRef, fraction, totalLen, isDark }: {
     lastX.current = pt.x;
   }, [pathRef, fraction, totalLen]);
 
-  const W = 90;
-  const H = 68;
+  const W = isMobile ? 118 : 90;
+  const H = isMobile ? 90  : 68;
   const imgSrc = isDark ? "/images/nordicBoat.png" : "/images/greekBoat.png";
 
   return (
@@ -216,9 +223,9 @@ export function ScrollMap() {
   const [boatFrac,    setBoatFrac]    = useState(0);
   // Whether the user dismissed the current port's detail card (frees the page/map)
   const [cardClosed,  setCardClosed]  = useState(false);
-  // Which section's card is rendered visible — lags behind activeIndex so we get
-  // a proper cross-fade: old card stays up during the boat's journey, then swaps
-  // to the new card on arrival instead of leaving a blank gap.
+  // Which section's card is rendered visible (-1 = none). It is forced to -1
+  // during a hop so the card fades out, stays hidden while the boat travels, and
+  // only fades back in once the boat docks at the destination port.
   const [displayedIndex, setDisplayedIndex] = useState(-1);
 
   const isDark  = theme === "dark";
@@ -236,6 +243,20 @@ export function ScrollMap() {
   const lastStateRef  = useRef(0); // Track last state value to avoid thrashing
 
   const animateRef = useRef<(() => void) | null>(null);
+
+  /* ── Navigation state machine (scroll hijack + sequenced fade/travel) ── */
+  const navLockRef        = useRef(false);   // true while a hop is in flight
+  const destRef           = useRef(-1);      // port the in-flight hop targets
+  const accumRef          = useRef(0);       // accumulated wheel delta at a boundary
+  const cardScrollRef     = useRef<HTMLDivElement | null>(null); // visible card scroller
+  const navigateToRef     = useRef<(i: number) => void>(() => {});
+  // Mirror refs so the once-attached wheel/touch listeners read fresh values.
+  const displayedIndexRef = useRef(displayedIndex);
+  const cardClosedRef     = useRef(cardClosed);
+  const activeIndexRef    = useRef(activeIndex);
+  displayedIndexRef.current = displayedIndex;
+  cardClosedRef.current     = cardClosed;
+  activeIndexRef.current    = activeIndex;
 
   // Define animate once at mount using useCallback without recursion
   useEffect(() => {
@@ -349,21 +370,52 @@ export function ScrollMap() {
   /* ── Reopen the detail whenever the active port changes ── */
   useEffect(() => { setCardClosed(false); }, [activeIndex]);
 
-  /* ── Update displayedIndex only once the boat has docked — this prevents
-     the rapid activeIndex oscillations during scroll-snap from causing
-     interrupted CSS transitions, and keeps the previous card visible
-     as a backdrop while the boat travels to the next section. ── */
+  /* ── Reveal a card only when the boat has actually docked at its port. During a
+     hop the card stays hidden (displayedIndex = -1) so the boat travels over a
+     clear map; on arrival at the intended destination we fade the new card in
+     and release the lock. Outside a hop, arrival simply shows the docked port. ── */
   useEffect(() => {
-    if (activeIndex < 0) { setDisplayedIndex(-1); return; }
-    if (arrived && !cardClosed) setDisplayedIndex(activeIndex);
+    if (activeIndex < 0) {
+      if (!navLockRef.current) setDisplayedIndex(-1);
+      return;
+    }
+    if (!arrived || cardClosed) return;
+    if (navLockRef.current) {
+      if (activeIndex === destRef.current) {
+        setDisplayedIndex(activeIndex);
+        navLockRef.current = false;
+      }
+    } else {
+      setDisplayedIndex(activeIndex);
+    }
   }, [arrived, activeIndex, cardClosed]);
 
-  /* ── Navigation: smooth-scroll to a port; the boat follows via the scroll handler ── */
+  /* ── Navigation: fade the current card out first, then send the boat on its way.
+     The boat only departs once the previous section has fully faded, so the
+     journey is always seen over the map (never under a card). ── */
   const navigateTo = useCallback((i: number) => {
+    if (i < 0 || i >= N) return;
+    if (navLockRef.current) return;
+    if (i === displayedIndexRef.current && !cardClosedRef.current) return;
+
+    navLockRef.current = true;
+    destRef.current    = i;
+    accumRef.current   = 0;
     setCardClosed(false);
-    const el = anchorRefs.current[i];
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
+
+    const hadCard = displayedIndexRef.current >= 0;
+    setDisplayedIndex(-1); // phase 1 — fade out
+
+    // phase 2 — depart after the fade completes (or immediately if no card was up)
+    window.setTimeout(() => {
+      const el = anchorRefs.current[i];
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, hadCard ? FADE_MS : 0);
+
+    // Safety valve: never stay locked if an arrival is somehow missed.
+    window.setTimeout(() => { navLockRef.current = false; }, 2600);
+  }, [N]);
+  navigateToRef.current = navigateTo;
 
   /* ── Arrow keys step between ports ── */
   useEffect(() => {
@@ -381,11 +433,69 @@ export function ScrollMap() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, N, navigateTo]);
 
+  /* ── Scroll hijack: while a port's card is open, convert wheel/touch gestures
+     into discrete port hops instead of letting the page scroll "in the void".
+     The open card's own vertical scroll takes priority — only once it reaches
+     its top/bottom does a further gesture commit a hop to the next port. ── */
+  useEffect(() => {
+    // Should the gesture scroll the card's inner content instead of hopping?
+    const innerScrollWins = (dir: number): boolean => {
+      const card = cardScrollRef.current;
+      if (!card) return false;
+      const atTop    = card.scrollTop <= 0;
+      const atBottom = Math.ceil(card.scrollTop + card.clientHeight) >= card.scrollHeight - 1;
+      return dir > 0 ? !atBottom : !atTop;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (navLockRef.current) { e.preventDefault(); return; }          // mid-hop: swallow
+      if (displayedIndexRef.current < 0 || cardClosedRef.current) return; // no card: free scroll
+      const dir = e.deltaY > 0 ? 1 : -1;
+      if (innerScrollWins(dir)) return;                                // let the card scroll
+      const dest = activeIndexRef.current + dir;
+      if (dest < 0 || dest >= N) return;                               // at an end: let the page leave
+      e.preventDefault();
+      accumRef.current += Math.abs(e.deltaY);
+      if (accumRef.current >= WHEEL_THRESHOLD) {
+        accumRef.current = 0;
+        navigateToRef.current(dest);
+      }
+    };
+
+    let touchStartY = 0;
+    let touchFired  = false;
+    const onTouchStart = (e: TouchEvent) => { touchStartY = e.touches[0].clientY; touchFired = false; };
+    const onTouchMove = (e: TouchEvent) => {
+      if (navLockRef.current) { e.preventDefault(); return; }
+      if (displayedIndexRef.current < 0 || cardClosedRef.current) return;
+      const dy  = touchStartY - e.touches[0].clientY; // +ve = swipe up = advance
+      const dir = dy > 0 ? 1 : -1;
+      if (innerScrollWins(dir)) return;
+      const dest = activeIndexRef.current + dir;
+      if (dest < 0 || dest >= N) return;
+      e.preventDefault();
+      if (!touchFired && Math.abs(dy) >= TOUCH_THRESHOLD) {
+        touchFired = true;
+        navigateToRef.current(dest);
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+    };
+  }, [N]);
+
   /* ── Derived render state ── */
   const waypoints = useMemo(() => getWaypoints(dims.w, dims.h), [dims]);
   const pathD     = useMemo(() => buildPath(dims.w, dims.h), [dims]);
   const drawn     = totalLen * boatFrac;
   const accent    = isDark ? "#A78BFA" : "#3D6AFF";
+  const isMobile  = dims.w < 768; // bigger markers, labels & boat on small screens
 
   return (
     <section
@@ -483,6 +593,14 @@ export function ScrollMap() {
 
           {waypoints.map((wp, i) => {
             const isGlowing = i === activeIndex && arrived;
+            // Markers, labels and hit areas scale up on mobile for easier tapping.
+            const mSize = isGlowing ? (isMobile ? 84 : 58) : (isMobile ? 72 : 48);
+            const lblW  = isMobile ? 124 : 80;
+            const lblH  = isMobile ? 30  : 22;
+            const lblY  = wp.y + (isMobile ? 12 : 6);
+            const lblFs = isMobile ? 15 : 10;
+            const hitW  = isMobile ? 128 : 72;
+            const hitH  = isMobile ? 132 : 82;
             return (
               <g
                 key={i}
@@ -501,21 +619,21 @@ export function ScrollMap() {
                 }}
               >
                 {/* Transparent hit area (marker + label) */}
-                <rect x={wp.x - 36} y={wp.y - 46} width={72} height={82} fill="transparent" />
+                <rect x={wp.x - hitW / 2} y={wp.y - hitH * 0.56} width={hitW} height={hitH} fill="transparent" />
                 {isDark
-                  ? <NorseHouseMarker x={wp.x} y={wp.y} size={isGlowing ? 58 : 48} glow={isGlowing} />
-                  : <TempleMarker     x={wp.x} y={wp.y} size={isGlowing ? 58 : 48} glow={isGlowing} />
+                  ? <NorseHouseMarker x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
+                  : <TempleMarker     x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
                 }
                 <rect
-                  x={wp.x - 40} y={wp.y + 6}
-                  width={80} height={22} rx={11}
+                  x={wp.x - lblW / 2} y={lblY}
+                  width={lblW} height={lblH} rx={lblH / 2}
                   fill={isDark ? "rgba(11,6,24,0.85)" : "rgba(255,255,255,0.9)"}
                   stroke={accent} strokeWidth={1}
                 />
                 <text
-                  x={wp.x} y={wp.y + 21}
+                  x={wp.x} y={lblY + lblH * 0.68}
                   textAnchor="middle"
-                  fontSize={10}
+                  fontSize={lblFs}
                   fontWeight="700"
                   fill={accent}
                   fontFamily="var(--font-quicksand), sans-serif"
@@ -526,16 +644,14 @@ export function ScrollMap() {
             );
           })}
 
-          <TravelerBoat pathRef={pathRef} fraction={boatFrac} totalLen={totalLen} isDark={isDark} />
+          <TravelerBoat pathRef={pathRef} fraction={boatFrac} totalLen={totalLen} isDark={isDark} isMobile={isMobile} />
         </svg>
 
         {/* ── Content panels — full-screen, cross-fade when the boat changes port ── */}
         {SECTIONS.map((sec, i) => {
-          // show = true for the card that was last "arrived at" (displayedIndex).
-          // Because displayedIndex only updates on boat arrival, activeIndex
-          // oscillations during scroll-snap never interrupt the CSS transition.
-          // The outgoing card stays at opacity:1 while the boat travels, then both
-          // cards swap together (cross-fade) the moment the boat docks.
+          // show = the docked port's card. displayedIndex is -1 throughout a hop,
+          // so the outgoing card fades out before the boat leaves and the incoming
+          // card only fades in once the boat has docked — no card over the journey.
           const show = i === displayedIndex && !cardClosed;
           return (
             <div
@@ -543,9 +659,10 @@ export function ScrollMap() {
               role="region"
               aria-label={sec.label}
               className={`absolute inset-0 flex${show ? "" : " pointer-events-none"}`}
-              style={{ opacity: show ? 1 : 0, transition: "opacity 0.5s ease" }}
+              style={{ opacity: show ? 1 : 0, transition: "opacity 0.42s ease" }}
             >
               <div
+                ref={show ? cardScrollRef : undefined}
                 className={`map-card w-full overflow-y-auto shadow-2xl backdrop-blur-xl
                   ${isDark
                     ? "bg-night-900/82 text-night-100"
