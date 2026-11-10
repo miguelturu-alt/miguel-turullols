@@ -5,9 +5,9 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary: [
-    "bg-azure-500 dark:bg-night-600",
+    "bg-azure-600 dark:bg-night-600",
     "text-white",
-    "hover:bg-azure-600 dark:hover:bg-night-500",
+    "hover:bg-azure-700 dark:hover:bg-night-700",
     "shadow-sm hover:shadow-md",
     "active:scale-[0.98]",
   ].join(" "),

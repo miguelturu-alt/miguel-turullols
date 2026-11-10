@@ -207,6 +207,8 @@ export const BLOCKS: BlockDef[] = [
       ta("subtitle", "Subtítulo", { max: 500 }),
       t("cta1", "Texto del primer botón", { required: true }),
       t("cta2", "Texto del segundo botón", { required: true }),
+      t("ctaChapter", "Botón de descarga del capítulo gratis"),
+      t("ctaBuy", "Botón de compra (Amazon)"),
     ],
   },
   {
@@ -295,6 +297,7 @@ export const BLOCKS: BlockDef[] = [
       { name: "pdfUrl", label: "PDF del capítulo de prueba", type: "file" },
       t("submitLabel", "Texto del botón de enviar"),
       t("successMessage", "Mensaje tras enviar"),
+      ta("formNotice", "Aviso mientras el formulario no está activo", { max: 300 }),
     ],
   },
   {

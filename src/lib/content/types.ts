@@ -7,7 +7,15 @@ export interface NavItem {
 
 /** Forma de cada bloque de contenido, por clave. */
 export interface BlockMap {
-  "home.hero": { line1: string; line2: string; subtitle: string; cta1: string; cta2: string };
+  "home.hero": {
+    line1: string;
+    line2: string;
+    subtitle: string;
+    cta1: string;
+    cta2: string;
+    ctaChapter: string;
+    ctaBuy: string;
+  };
   "home.map": {
     author: string;
     books: string;
@@ -36,6 +44,7 @@ export interface BlockMap {
     pdfUrl: string;
     submitLabel: string;
     successMessage: string;
+    formNotice: string;
   };
   "page.author": { title: string; photo: string; photoAlt: string; body: string };
   "page.books": { title: string; body: string; chooseTitle: string };

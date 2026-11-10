@@ -19,7 +19,15 @@ describe("isSafeUrl", () => {
 
 describe("validación de bloques", () => {
   const hero = buildSchema(BLOCK_MAP["home.hero"].fields);
-  const valid = { line1: "Miguel", line2: "Turullols", subtitle: "x", cta1: "a", cta2: "b" };
+  const valid = {
+    line1: "Miguel",
+    line2: "Turullols",
+    subtitle: "x",
+    cta1: "a",
+    cta2: "b",
+    ctaChapter: "c",
+    ctaBuy: "d",
+  };
 
   it("acepta datos válidos y recorta espacios", () => {
     const r = hero.safeParse({ ...valid, line1: "  Miguel  " });

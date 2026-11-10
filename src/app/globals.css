@@ -120,6 +120,37 @@
   }
 }
 
+/* ========== Viewport heights (dvh evita que la barra del navegador móvil tape los controles) ========== */
+.hero-viewport {
+  min-height: calc(100vh - 4rem);
+  min-height: calc(100dvh - 4rem);
+}
+.map-viewport {
+  height: calc(100vh - 4rem);
+  height: calc(100dvh - 4rem);
+}
+
+/* ========== Puertos del mapa: anillo de foco visible en el SVG ========== */
+.map-port { outline: none; }
+.map-port:focus-visible .port-hit {
+  stroke: rgb(var(--color-accent));
+  stroke-width: 3;
+}
+
+/* ========== Movimiento reducido ========== */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  html.snap-y { scroll-snap-type: none; }
+  .cloud,
+  .cloud-right,
+  .star-twinkle { animation: none; }
+  .reveal { transition: none; opacity: 1; transform: none; }
+  .map-pin { transition: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation-duration: 0.01ms; }
+}
+
 /* ========== Utility Classes ========== */
 @layer utilities {
   .text-balance {

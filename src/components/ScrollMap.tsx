@@ -6,6 +6,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { SectionContent, type MapContent } from "@/components/ScrollMapCards";
 import { useAdmin } from "@/components/admin/AdminContext";
 import { EditButton } from "@/components/admin/EditButton";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    SECTION CONFIG
@@ -220,7 +221,7 @@ function TravelerBoat({ pathRef, fraction, totalLen, isDark, boatSrc, isMobile =
    MAIN SCROLL MAP
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-export function ScrollMap({ content }: { content: MapContent }) {
+function ScrollMapJourney({ content, onShowList }: { content: MapContent; onShowList: () => void }) {
   const { theme }    = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const pathRef      = useRef<SVGPathElement>(null);
@@ -241,6 +242,8 @@ export function ScrollMap({ content }: { content: MapContent }) {
   // during a hop so the card fades out, stays hidden while the boat travels, and
   // only fades back in once the boat docks at the destination port.
   const [displayedIndex, setDisplayedIndex] = useState(-1);
+  // Se pone a true tras el primer salto: a partir de ahí se oculta la ayuda de navegación.
+  const [hasNavigated, setHasNavigated] = useState(false);
 
   const isDark  = theme === "dark";
   const N       = SECTIONS.length;
@@ -425,6 +428,7 @@ export function ScrollMap({ content }: { content: MapContent }) {
     if (i === displayedIndexRef.current && !cardClosedRef.current) return;
 
     navLockRef.current = true;
+    setHasNavigated(true);
     destRef.current    = i;
     accumRef.current   = 0;
     setCardClosed(false);
@@ -476,7 +480,7 @@ export function ScrollMap({ content }: { content: MapContent }) {
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (fromAdminUi(e)) return;                                      // edición: el mapa no interviene
+      if (fromAdminUi(e) || e.ctrlKey) return;                         // edición o zoom del navegador: el mapa no interviene
       if (navLockRef.current) { e.preventDefault(); return; }          // mid-hop: swallow
       if (displayedIndexRef.current < 0 || cardClosedRef.current) return; // no card: free scroll
       const dir = e.deltaY > 0 ? 1 : -1;
@@ -546,7 +550,7 @@ export function ScrollMap({ content }: { content: MapContent }) {
       ))}
 
       {/* ── Sticky viewport ── */}
-      <div className="sticky top-16 h-[calc(100vh-4rem)] w-full overflow-hidden">
+      <div className="map-viewport sticky top-16 w-full overflow-hidden">
 
         <EditButton
           title="Mapa y tema"
@@ -554,8 +558,25 @@ export function ScrollMap({ content }: { content: MapContent }) {
             { label: "Puertos", kind: "block", key: "home.map" },
             { label: "Imágenes", kind: "block", key: "site.theme" },
           ]}
-          className="absolute top-4 left-4"
+          className="absolute top-16 left-4"
         />
+
+        {/* Salida del mapa: la misma información como lista normal, sin scroll secuestrado */}
+        <button
+          type="button"
+          onClick={onShowList}
+          className={`absolute top-3 left-3 z-30 inline-flex items-center gap-2 min-h-11 px-4 rounded-full
+            text-sm font-semibold shadow-lg backdrop-blur-md transition-colors
+            ${isDark
+              ? "bg-night-900/85 text-night-100 hover:bg-night-800 ring-1 ring-night-500/60"
+              : "bg-white/90 text-myth-800 hover:bg-white ring-1 ring-myth-300/70"}`}
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span aria-hidden="true" className="sm:hidden">Lista</span>
+          <span className="sr-only sm:not-sr-only">Ver como lista</span>
+        </button>
 
         {/* Map backgrounds — colour fallback first, then parallax images on top */}
         <div
@@ -607,9 +628,11 @@ export function ScrollMap({ content }: { content: MapContent }) {
         <svg
           className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
           viewBox={`0 0 ${dims.w} ${dims.h}`}
-          aria-hidden="true"
+          role="group"
+          aria-label="Puertos del mapa"
         >
           <path
+            aria-hidden="true"
             d={pathD}
             fill="none"
             stroke={isDark ? "rgba(196,181,253,0.18)" : "rgba(61,106,255,0.12)"}
@@ -618,6 +641,7 @@ export function ScrollMap({ content }: { content: MapContent }) {
             strokeLinecap="round"
           />
           <path
+            aria-hidden="true"
             ref={pathRef}
             d={pathD}
             fill="none"
@@ -634,15 +658,16 @@ export function ScrollMap({ content }: { content: MapContent }) {
             const isGlowing = i === activeIndex && arrived;
             // Markers, labels and hit areas scale up on mobile for easier tapping.
             const mSize = isGlowing ? (isMobile ? 84 : 58) : (isMobile ? 72 : 48);
-            const lblW  = isMobile ? 124 : 80;
-            const lblH  = isMobile ? 30  : 22;
+            const lblW  = isMobile ? 132 : 100;
+            const lblH  = isMobile ? 32  : 26;
             const lblY  = wp.y + (isMobile ? 12 : 6);
-            const lblFs = isMobile ? 15 : 10;
-            const hitW  = isMobile ? 128 : 72;
+            const lblFs = isMobile ? 16 : 13;
+            const hitW  = isMobile ? 136 : 104;
             const hitH  = isMobile ? 132 : 82;
             return (
               <g
                 key={i}
+                className="map-port"
                 role="button"
                 tabIndex={0}
                 aria-label={`Navegar hasta ${labels[i]}`}
@@ -654,11 +679,11 @@ export function ScrollMap({ content }: { content: MapContent }) {
                   cursor: "pointer",
                   pointerEvents: "auto",
                   transformOrigin: `${wp.x}px ${wp.y}px`,
-                  transition: `transform 0.5s cubic-bezier(0.34,1.56,0.64,1)`,
+                  transition: `transform 0.5s cubic-bezier(0.16,1,0.3,1)`,
                 }}
               >
                 {/* Transparent hit area (marker + label) */}
-                <rect x={wp.x - hitW / 2} y={wp.y - hitH * 0.56} width={hitW} height={hitH} fill="transparent" />
+                <rect className="port-hit" rx={10} x={wp.x - hitW / 2} y={wp.y - hitH * 0.56} width={hitW} height={hitH} fill="transparent" />
                 {isDark
                   ? <NorseHouseMarker src={content.theme.markerDark} x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
                   : <TempleMarker     src={content.theme.markerLight} x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
@@ -698,6 +723,8 @@ export function ScrollMap({ content }: { content: MapContent }) {
               key={sec.id}
               role="region"
               aria-label={labels[i]}
+              aria-hidden={!show}
+              inert={!show}
               className={`absolute inset-0 flex${show ? "" : " pointer-events-none"}`}
               style={{ opacity: show ? 1 : 0, transition: "opacity 0.42s ease" }}
             >
@@ -724,7 +751,7 @@ export function ScrollMap({ content }: { content: MapContent }) {
                 tabIndex={show ? 0 : -1}
                 onClick={() => { setCardClosed(true); setDisplayedIndex(-1); }}
                 className={`absolute top-4 right-4 z-10 grid place-items-center
-                  w-9 h-9 rounded-full shadow-md transition-colors
+                  w-11 h-11 rounded-full shadow-md transition-colors
                   ${isDark
                     ? "bg-night-800/90 text-night-200 hover:bg-night-700 ring-1 ring-night-600/60"
                     : "bg-white/90 text-parchment-700 hover:bg-white ring-1 ring-parchment-300"}`}
@@ -782,6 +809,27 @@ export function ScrollMap({ content }: { content: MapContent }) {
           </button>
         )}
 
+        {/* Anuncio para lectores de pantalla al cambiar de puerto */}
+        <p className="sr-only" aria-live="polite">
+          {displayedIndex >= 0 ? `Puerto ${displayedIndex + 1} de ${N}: ${labels[displayedIndex]}` : ""}
+        </p>
+
+        {/* Ayuda de navegación: se queda visible hasta el primer salto */}
+        {activeIndex >= 0 && arrived && !cardClosed && !hasNavigated && (
+          <div
+            aria-hidden="true"
+            className={`absolute bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-[min(26rem,calc(100%-9rem))] sm:max-w-md
+              px-4 py-2 rounded-2xl text-sm font-semibold text-center shadow-lg backdrop-blur-md select-none pointer-events-none
+              ${isDark ? "bg-night-900/90 text-night-100" : "bg-white/90 text-parchment-900"}`}
+          >
+            Puerto {activeIndex + 1} de {N}
+            <span className="block font-medium">
+              <span className="sm:hidden">Desliza para seguir</span>
+              <span className="hidden sm:inline">Desliza, usa las flechas o pulsa un puerto</span>
+            </span>
+          </div>
+        )}
+
         {/* Scroll hint */}
         <div
           className={`absolute bottom-6 left-1/2 -translate-x-1/2 px-5 py-2 rounded-full
@@ -806,9 +854,9 @@ export function ScrollMap({ content }: { content: MapContent }) {
               onClick={() => activeIndex > 0 && navigateTo(activeIndex - 1)}
               tabIndex={arrived && activeIndex > 0 ? 0 : -1}
               className={[
-                "grid place-items-center w-6 h-4 transition-all duration-500 hover:scale-125",
+                "grid place-items-center w-8 h-6 transition-all duration-500 hover:scale-125",
                 arrived && activeIndex > 0
-                  ? isDark ? "opacity-50 text-night-200 hover:opacity-100 cursor-pointer" : "opacity-50 text-white hover:opacity-100 cursor-pointer"
+                  ? isDark ? "opacity-70 text-night-200 hover:opacity-100 cursor-pointer" : "opacity-70 text-white hover:opacity-100 cursor-pointer"
                   : "opacity-0 pointer-events-none",
               ].join(" ")}
             >
@@ -818,7 +866,7 @@ export function ScrollMap({ content }: { content: MapContent }) {
             </button>
 
             {/* Dots row */}
-            <div className="flex flex-row gap-2.5">
+            <div className="flex flex-row">
               {SECTIONS.map((sec, i) => (
                 <button
                   key={i}
@@ -826,14 +874,18 @@ export function ScrollMap({ content }: { content: MapContent }) {
                   aria-label={`Navegar hasta ${labels[i]}`}
                   aria-current={i === activeIndex}
                   onClick={() => navigateTo(i)}
-                  className={`rounded-full transition-all duration-500 hover:scale-125
-                    ${ i === activeIndex
-                      ? isDark ? "w-5 h-2 bg-night-300/90" : "w-5 h-2 bg-white/90"
-                      : i < activeIndex
-                        ? isDark ? "w-2 h-2 bg-night-400/60" : "w-2 h-2 bg-white/60"
-                        : isDark ? "w-2 h-2 bg-night-600/40" : "w-2 h-2 bg-white/30"
-                    }`}
-                />
+                  className="group grid place-items-center w-6 h-6"
+                >
+                  <span
+                    className={`rounded-full transition-all duration-500 group-hover:scale-125
+                      ${ i === activeIndex
+                        ? isDark ? "w-5 h-2 bg-night-300" : "w-5 h-2 bg-white"
+                        : i < activeIndex
+                          ? isDark ? "w-2 h-2 bg-night-300/70" : "w-2 h-2 bg-white/75"
+                          : isDark ? "w-2 h-2 bg-night-300/40" : "w-2 h-2 bg-white/50"
+                      }`}
+                  />
+                </button>
               ))}
             </div>
 
@@ -845,9 +897,9 @@ export function ScrollMap({ content }: { content: MapContent }) {
               onClick={() => activeIndex < N - 1 && navigateTo(activeIndex + 1)}
               tabIndex={arrived && activeIndex < N - 1 ? 0 : -1}
               className={[
-                "grid place-items-center w-6 h-4 transition-all duration-500 hover:scale-125",
+                "grid place-items-center w-8 h-6 transition-all duration-500 hover:scale-125",
                 arrived && activeIndex < N - 1
-                  ? isDark ? "opacity-50 text-night-200 hover:opacity-100 cursor-pointer" : "opacity-50 text-white hover:opacity-100 cursor-pointer"
+                  ? isDark ? "opacity-70 text-night-200 hover:opacity-100 cursor-pointer" : "opacity-70 text-white hover:opacity-100 cursor-pointer"
                   : "opacity-0 pointer-events-none",
               ].join(" ")}
             >
@@ -861,4 +913,90 @@ export function ScrollMap({ content }: { content: MapContent }) {
       </div>
     </section>
   );
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   LISTA (sin scroll secuestrado ni animación): misma información, scroll normal
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+function ScrollMapList({ content, onShowMap }: { content: MapContent; onShowMap: () => void }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const labels = [
+    content.map.author, content.map.books, content.map.characters,
+    content.map.news, content.map.curiosities, content.map.contact,
+  ];
+
+  return (
+    <section aria-label="Contenido del viaje, en lista" className="relative">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onShowMap}
+            className={`inline-flex items-center gap-2 min-h-11 px-4 rounded-full text-sm font-semibold ring-1 transition-colors
+              ${isDark
+                ? "bg-night-900 text-night-100 hover:bg-night-800 ring-night-500/60"
+                : "bg-white text-myth-800 hover:bg-myth-50 ring-myth-300/70"}`}
+          >
+            Ver como mapa interactivo
+          </button>
+        </div>
+
+        {SECTIONS.map((sec, i) => (
+          <article
+            key={sec.id}
+            id={sec.id}
+            aria-label={labels[i]}
+            className={`relative scroll-mt-20 rounded-3xl shadow-xl ring-1
+              ${isDark
+                ? "bg-night-900/85 text-night-100 ring-night-600/50"
+                : "bg-white/90 text-parchment-900 ring-parchment-300/70"}`}
+          >
+            <EditButton title={labels[i]} sections={CARD_EDIT[i]} className="absolute top-3 right-3" />
+            <SectionContent index={i} isDark={isDark} content={content} />
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   ENTRADA: elige entre el viaje en el mapa y la lista
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+const VIEW_KEY = "mt-map-view";
+
+export function ScrollMap({ content }: { content: MapContent }) {
+  const reduced = useReducedMotion();
+  // Preferencia explícita del visitante (si la hay); si no, se respeta el movimiento reducido.
+  const [pref, setPref] = useState<"map" | "list" | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(VIEW_KEY);
+      if (saved === "map" || saved === "list") setPref(saved);
+    } catch {
+      /* sin almacenamiento: se usa el valor por defecto */
+    }
+  }, []);
+
+  const choose = useCallback((view: "map" | "list") => {
+    setPref(view);
+    try {
+      window.localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* sin almacenamiento: la elección vale solo para esta visita */
+    }
+    // La página cambia de altura: se vuelve al inicio de la sección para no perder la posición.
+    requestAnimationFrame(() => document.getElementById("inicio")?.scrollIntoView({ block: "start" }));
+  }, []);
+
+  const view = pref ?? (reduced ? "list" : "map");
+
+  return view === "list"
+    ? <ScrollMapList content={content} onShowMap={() => choose("map")} />
+    : <ScrollMapJourney content={content} onShowList={() => choose("list")} />;
 }

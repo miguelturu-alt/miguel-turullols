@@ -61,12 +61,12 @@ spacing:
   lg: "40px"
 components:
   button-primary:
-    backgroundColor: "{colors.azure-aegean}"
+    backgroundColor: "{colors.azure-aegean-deep}"
     textColor: "#FFFFFF"
     rounded: "{rounded.md}"
     padding: "12px 24px"
   button-primary-hover:
-    backgroundColor: "{colors.azure-aegean-deep}"
+    backgroundColor: "{colors.azure-ink}"
   button-primary-night:
     backgroundColor: "{colors.night-violet}"
     textColor: "#FFFFFF"
@@ -167,7 +167,7 @@ Generous, friendly rounding. Buttons and inputs use 12px (`rounded-xl`), cards a
 
 ### Buttons
 - **Shape:** soft rounded rectangle (12px) with 12px/24px padding at medium size; map CTAs are pills.
-- **Primary:** Aegean Azure with white text by day; Night Violet by night. Hover darkens one step and deepens the shadow; press scales to 0.98.
+- **Primary:** Deep Aegean Azure (#1A4FFF, 5.9:1 with white) by day; Night Violet (#7C3AED) by night. Hover darkens one step and deepens the shadow; press scales to 0.98. Azure #3D6AFF is too light for white text (4.46:1).
 - **Secondary:** 2px azure outline (night: lavender) with a faint tint on hover.
 - **Map CTA:** pill in Deep Terracotta by day, indigo/violet by night, with a trailing arrow.
 - **Disabled:** parchment tint, reduced opacity, `cursor-not-allowed`.
