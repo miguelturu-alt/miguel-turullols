@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ========== Texto enriquecido (contenido editable) ========== */
+@layer components {
+  .rich-text > * + * { @apply mt-5; }
+  .rich-text strong { @apply font-bold; }
+  .rich-text em { @apply italic; }
+  .rich-text h2 { @apply font-display text-2xl font-bold text-myth-700 dark:text-night-300; }
+  .rich-text h3 { @apply font-display text-xl font-semibold text-myth-600 dark:text-night-300; }
+  .rich-text ul { @apply list-disc pl-6 space-y-2; }
+  .rich-text ol { @apply list-decimal pl-6 space-y-2; }
+  .rich-text a { @apply underline underline-offset-2 text-myth-600 dark:text-night-300 hover:text-myth-800 dark:hover:text-night-100; }
+}
+
+
 /* ========== View Transition Theme Switch ========== */
 ::view-transition-new(root) {
   animation: none;

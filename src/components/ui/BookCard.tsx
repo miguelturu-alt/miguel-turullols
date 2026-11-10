@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { canOptimize } from "@/lib/content/image";
 
 export interface BookCardProps {
   title: string;
@@ -29,6 +30,7 @@ export function BookCard({ title, imageSrc, imageAlt, onClick }: BookCardProps) 
       >
         <Image
           src={imageSrc}
+          unoptimized={!canOptimize(imageSrc)}
           alt={imageAlt}
           width={400}
           height={600}

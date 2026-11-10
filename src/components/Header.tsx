@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ThemeToggle } from "./ThemeToggle";
+import Link from "next/link";
+import { ThemeToggle, type ThemeBadges } from "./ThemeToggle";
+import type { BlockMap } from "@/lib/content/types";
+import { EditButton } from "@/components/admin/EditButton";
 
-const NAV_ITEMS = [
-  { href: "/autor", label: "Autor" },
-  { href: "/libros", label: "Libros" },
-  { href: "/personajes", label: "Personajes" },
-  { href: "/noticias", label: "Noticias" },
-] as const;
-
-export function Header() {
+export function Header({
+  content,
+  badges,
+}: {
+  content: BlockMap["site.header"];
+  badges: ThemeBadges;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -21,22 +23,27 @@ export function Header() {
         transition-colors duration-300"
       role="banner"
     >
+      <EditButton
+        title="Cabecera y menú"
+        sections={[{ label: "Menú", kind: "block", key: "site.header" }]}
+        className="absolute top-3 right-32 md:right-auto md:left-1/2 md:-translate-x-1/2"
+      />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <a
+          <Link
             href="/"
             className="flex items-center gap-2 text-xl font-display font-semibold
               text-azure-700 dark:text-night-300 hover:text-azure-500 dark:hover:text-night-200
               transition-colors"
             aria-label="Ir al inicio"
           >
-            <span>Miguel Turullols</span>
-          </a>
+            <span>{content.logo}</span>
+          </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1" aria-label="Navegación principal">
-            {NAV_ITEMS.map((item) => (
+            {content.navItems.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
@@ -48,12 +55,12 @@ export function Header() {
                 {item.label}
               </a>
             ))}
-            <ThemeToggle />
+            <ThemeToggle badges={badges} />
           </nav>
 
           {/* Mobile menu button */}
           <div className="flex items-center gap-2 md:hidden">
-            <ThemeToggle />
+            <ThemeToggle badges={badges} />
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               aria-expanded={menuOpen}
@@ -97,7 +104,7 @@ export function Header() {
           }`}
       >
         <div className="px-4 py-3 space-y-1">
-          {NAV_ITEMS.map((item) => (
+          {content.navItems.map((item) => (
             <a
               key={item.href}
               href={item.href}

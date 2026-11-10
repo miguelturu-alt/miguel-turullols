@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { Quicksand, Fredoka } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider } from "@/context/ThemeContext";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { BackToTop } from "@/components/ui";
+import { AdminProvider } from "@/components/admin/AdminContext";
 import "./globals.css";
 
 const quicksand = Quicksand({
@@ -56,16 +54,13 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased">
         <ThemeProvider>
-          <a href="#main-content" className="skip-link">
-            Saltar al contenido principal
-          </a>
-          <Header />
-          <main id="main-content" tabIndex={-1}>
+          <AdminProvider>
+            <a href="#main-content" className="skip-link">
+              Saltar al contenido principal
+            </a>
             {children}
-          </main>
-          <Footer />
-          <BackToTop />
-          <Analytics />
+            <Analytics />
+          </AdminProvider>
         </ThemeProvider>
       </body>
     </html>

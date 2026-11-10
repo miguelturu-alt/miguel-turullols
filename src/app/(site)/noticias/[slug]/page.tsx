@@ -1,19 +1,25 @@
+import Image from "next/image";
 import Link from "next/link";
+import { EditButton } from "@/components/admin/EditButton";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { NEWS_ITEMS, getNewsItem } from "@/lib/news-data";
+import { RichText } from "@/components/RichText";
+import { canOptimize, safeSrc } from "@/lib/content/image";
+import { newsColor } from "@/lib/content/palette";
+import { formatDateEs, getNews, getNewsBySlug } from "@/lib/content/queries";
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
-  return NEWS_ITEMS.map((item) => ({ slug: item.slug }));
+  const items = await getNews();
+  return items.map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = getNewsItem(slug);
+  const item = await getNewsBySlug(slug);
   if (!item) return {};
   return {
     title: `${item.title} — Miguel Turullols`,
@@ -23,15 +29,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function NoticiaDetallePage({ params }: Props) {
   const { slug } = await params;
-  const item = getNewsItem(slug);
+  const item = await getNewsBySlug(slug);
   if (!item) notFound();
 
+  const color = newsColor(item.color);
+
   return (
-    <main
-      id="main-content"
-      className="min-h-screen bg-parchment-50 dark:bg-night-950 pt-28 pb-32 px-4
+    <div
+      className="relative min-h-screen bg-parchment-50 dark:bg-night-950 pt-28 pb-32 px-4
         transition-colors duration-300"
     >
+      <EditButton
+        title="Esta noticia"
+        sections={[{ label: "Noticia", kind: "item", collection: "news", id: item.id }, { label: "Todas", kind: "collection", name: "news" }]}
+        className="absolute top-24 right-4"
+      />
       <div className="max-w-3xl mx-auto">
         {/* Back link */}
         <Link
@@ -57,29 +69,40 @@ export default async function NoticiaDetallePage({ params }: Props) {
         {/* Hero image */}
         <div
           className={`relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden mb-10
-            bg-gradient-to-br ${item.imageGradient}
+            bg-gradient-to-br ${color.gradient}
             flex items-center justify-center shadow-xl`}
           role="img"
           aria-label={`Imagen ilustrativa para "${item.title}"`}
         >
-          <span className="text-9xl opacity-70 drop-shadow-2xl" aria-hidden="true">
-            {item.imageEmoji}
-          </span>
-          <div className="absolute inset-0 bg-black/15" aria-hidden="true" />
+          {item.imageUrl ? (
+            <Image
+              src={safeSrc(item.imageUrl)}
+              unoptimized={!canOptimize(item.imageUrl)}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 768px"
+              className="object-cover"
+              priority
+            />
+          ) : (
+            <>
+              <span className="text-9xl opacity-70 drop-shadow-2xl" aria-hidden="true">
+                {item.emoji}
+              </span>
+              <div className="absolute inset-0 bg-black/15" aria-hidden="true" />
+            </>
+          )}
         </div>
 
         {/* Meta */}
         <div className="flex items-center gap-3 mb-4">
-          <span
-            className={`px-3 py-0.5 rounded-full text-xs font-semibold ${item.categoryColor}`}
-          >
-            {item.category}
-          </span>
-          <time
-            className="text-sm text-parchment-700 dark:text-night-400"
-            dateTime={item.date}
-          >
-            {item.dateLabel}
+          {item.category && (
+            <span className={`px-3 py-0.5 rounded-full text-xs font-semibold ${color.badge}`}>
+              {item.category}
+            </span>
+          )}
+          <time className="text-sm text-parchment-700 dark:text-night-400" dateTime={item.date}>
+            {formatDateEs(item.date)}
           </time>
         </div>
 
@@ -95,11 +118,10 @@ export default async function NoticiaDetallePage({ params }: Props) {
         />
 
         {/* Body */}
-        <div className="space-y-5 text-parchment-800 dark:text-night-200 text-base sm:text-lg leading-relaxed">
-          {item.body.map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
-        </div>
+        <RichText
+          html={item.bodyHtml}
+          className="text-parchment-800 dark:text-night-200 text-base sm:text-lg leading-relaxed"
+        />
 
         {/* Footer nav */}
         <div className="mt-14 pt-8 border-t border-parchment-200 dark:border-night-700">
@@ -124,6 +146,6 @@ export default async function NoticiaDetallePage({ params }: Props) {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

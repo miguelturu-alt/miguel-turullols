@@ -6,6 +6,7 @@ import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
 import { Badge } from "./Badge";
+import { canOptimize } from "@/lib/content/image";
 
 export interface BookData {
   id: string;
@@ -159,6 +160,7 @@ export function BookModal({ book, onClose }: BookModalProps) {
     >
       <Image
         src={book.imageSrc}
+        unoptimized={!canOptimize(book.imageSrc)}
         alt={book.imageAlt}
         width={width}
         height={Math.round(width * 1.5)}
@@ -347,6 +349,7 @@ export function BookModal({ book, onClose }: BookModalProps) {
                   >
                     <Image
                       src={book.imageSrc}
+                      unoptimized={!canOptimize(book.imageSrc)}
                       alt={book.imageAlt}
                       width={400}
                       height={600}

@@ -2,8 +2,14 @@
 
 import { useTheme } from "@/context/ThemeContext";
 import Image from "next/image";
+import { canOptimize } from "@/lib/content/image";
 
-export function ThemeToggle() {
+export interface ThemeBadges {
+  light: string;
+  dark: string;
+}
+
+export function ThemeToggle({ badges }: { badges: ThemeBadges }) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
@@ -19,7 +25,8 @@ export function ThemeToggle() {
     >
       {/* Greek badge (light mode) */}
       <Image
-        src="/images/greekThemeBadge.png"
+        src={badges.light}
+        unoptimized={!canOptimize(badges.light)}
         alt="Tema griego"
         width={32}
         height={32}
@@ -33,7 +40,8 @@ export function ThemeToggle() {
 
       {/* Nordic badge (dark mode) */}
       <Image
-        src="/images/nordicThemeBadge.png"
+        src={badges.dark}
+        unoptimized={!canOptimize(badges.dark)}
         alt="Tema nórdico"
         width={32}
         height={32}

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback, useMemo, type FormEvent } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { flushSync } from "react-dom";
-import Link from "next/link";
 import { useTheme } from "@/context/ThemeContext";
+import { SectionContent, type MapContent } from "@/components/ScrollMapCards";
+import { useAdmin } from "@/components/admin/AdminContext";
+import { EditButton } from "@/components/admin/EditButton";
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    SECTION CONFIG
@@ -11,19 +13,30 @@ import { useTheme } from "@/context/ThemeContext";
 
 interface SectionConfig {
   id: string;
-  label: string;
   cardSide: "left" | "right";
 }
+
+type EditSection = React.ComponentProps<typeof EditButton>["sections"];
+
+// Qué se edita desde el lápiz de cada tarjeta del mapa (en el mismo orden que SECTIONS).
+const CARD_EDIT: EditSection[] = [
+  [{ label: "Texto", kind: "block", key: "home.author" }],
+  [{ label: "Texto", kind: "block", key: "home.books" }, { label: "Libros", kind: "collection", name: "books" }],
+  [{ label: "Texto", kind: "block", key: "home.characters" }, { label: "Personajes", kind: "collection", name: "characters" }],
+  [{ label: "Texto", kind: "block", key: "home.news" }, { label: "Noticias", kind: "collection", name: "news" }],
+  [{ label: "Texto", kind: "block", key: "home.curiosities" }, { label: "Curiosidades", kind: "collection", name: "curiosities" }],
+  [{ label: "Texto", kind: "block", key: "home.contact" }],
+];
 
 const HEADER_H = 64; // matches h-16 (4rem) in Header.tsx
 
 const SECTIONS: SectionConfig[] = [
-  { id: "sobre-el-autor", label: "El Autor",      cardSide: "left"  },
-  { id: "libros",         label: "Libros",        cardSide: "right" },
-  { id: "personajes",     label: "Personajes",    cardSide: "left"  },
-  { id: "noticias",       label: "Noticias",      cardSide: "right" },
-  { id: "curiosidades",   label: "Curiosidades",  cardSide: "left"  },
-  { id: "contacto",       label: "Contacto",      cardSide: "right" },
+  { id: "sobre-el-autor", cardSide: "left"  },
+  { id: "libros",         cardSide: "right" },
+  { id: "personajes",     cardSide: "left"  },
+  { id: "noticias",       cardSide: "right" },
+  { id: "curiosidades",   cardSide: "left"  },
+  { id: "contacto",       cardSide: "right" },
 ];
 
 // Each port now occupies ~one viewport of scroll (was 300vh) — this removes the
@@ -122,10 +135,10 @@ function buildPath(w: number, h: number): string {
    INLINE SVG MARKERS
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-function TempleMarker({ x, y, size = 52, glow = false }: { x: number; y: number; size?: number; glow?: boolean }) {
+function TempleMarker({ src, x, y, size = 52, glow = false }: { src: string; x: number; y: number; size?: number; glow?: boolean }) {
   return (
     <image
-      href="/images/greekTempleMarker.png"
+      href={src}
       x={x - size / 2}
       y={y - size * 0.9}
       width={size}
@@ -135,10 +148,10 @@ function TempleMarker({ x, y, size = 52, glow = false }: { x: number; y: number;
   );
 }
 
-function NorseHouseMarker({ x, y, size = 52, glow = false }: { x: number; y: number; size?: number; glow?: boolean }) {
+function NorseHouseMarker({ src, x, y, size = 52, glow = false }: { src: string; x: number; y: number; size?: number; glow?: boolean }) {
   return (
     <image
-      href="/images/nordicTempleMarker.png"
+      href={src}
       x={x - size / 2}
       y={y - size * 0.9}
       width={size}
@@ -152,11 +165,12 @@ function NorseHouseMarker({ x, y, size = 52, glow = false }: { x: number; y: num
    TRAVELER BOAT
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-function TravelerBoat({ pathRef, fraction, totalLen, isDark, isMobile = false }: {
+function TravelerBoat({ pathRef, fraction, totalLen, isDark, boatSrc, isMobile = false }: {
   pathRef: React.RefObject<SVGPathElement | null>;
   fraction: number;
   totalLen: number;
   isDark: boolean;
+  boatSrc: { light: string; dark: string };
   isMobile?: boolean;
 }) {
   const [pos, setPos]                 = useState({ x: -200, y: -200 });
@@ -180,7 +194,7 @@ function TravelerBoat({ pathRef, fraction, totalLen, isDark, isMobile = false }:
 
   const W = isMobile ? 118 : 90;
   const H = isMobile ? 90  : 68;
-  const imgSrc = isDark ? "/images/nordicBoat.png" : "/images/greekBoat.png";
+  const imgSrc = isDark ? boatSrc.dark : boatSrc.light;
 
   return (
     <g
@@ -206,7 +220,7 @@ function TravelerBoat({ pathRef, fraction, totalLen, isDark, isMobile = false }:
    MAIN SCROLL MAP
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-export function ScrollMap() {
+export function ScrollMap({ content }: { content: MapContent }) {
   const { theme }    = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const pathRef      = useRef<SVGPathElement>(null);
@@ -230,6 +244,10 @@ export function ScrollMap() {
 
   const isDark  = theme === "dark";
   const N       = SECTIONS.length;
+  const labels  = [
+    content.map.author, content.map.books, content.map.characters,
+    content.map.news, content.map.curiosities, content.map.contact,
+  ];
   const totalVh = INTRO_VH + N * SECTION_VH + OUTRO_VH;
 
   /* ── Derived values used in effects below (must precede useEffect calls) ── */
@@ -254,6 +272,14 @@ export function ScrollMap() {
   const displayedIndexRef = useRef(displayedIndex);
   const cardClosedRef     = useRef(cardClosed);
   const activeIndexRef    = useRef(activeIndex);
+  // Mientras el panel de edición está abierto, el mapa no interpreta rueda, gestos ni teclas como navegación.
+  const { drawerOpen: adminDrawerOpen } = useAdmin();
+  const adminDrawerOpenRef = useRef(adminDrawerOpen);
+  adminDrawerOpenRef.current = adminDrawerOpen;
+  const fromAdminUi = useCallback(
+    (e: Event) => adminDrawerOpenRef.current || Boolean((e.target as Element | null)?.closest?.("[data-admin-ui]")),
+    [],
+  );
   displayedIndexRef.current = displayedIndex;
   cardClosedRef.current     = cardClosed;
   activeIndexRef.current    = activeIndex;
@@ -421,7 +447,9 @@ export function ScrollMap() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const tag = (document.activeElement?.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea") return;
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if ((document.activeElement as HTMLElement | null)?.isContentEditable) return;
+      if (fromAdminUi(e)) return;
       if (activeIndex < 0) return;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         if (activeIndex < N - 1) { e.preventDefault(); navigateTo(activeIndex + 1); }
@@ -431,7 +459,7 @@ export function ScrollMap() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeIndex, N, navigateTo]);
+  }, [activeIndex, N, navigateTo, fromAdminUi]);
 
   /* ── Scroll hijack: while a port's card is open, convert wheel/touch gestures
      into discrete port hops instead of letting the page scroll "in the void".
@@ -448,6 +476,7 @@ export function ScrollMap() {
     };
 
     const onWheel = (e: WheelEvent) => {
+      if (fromAdminUi(e)) return;                                      // edición: el mapa no interviene
       if (navLockRef.current) { e.preventDefault(); return; }          // mid-hop: swallow
       if (displayedIndexRef.current < 0 || cardClosedRef.current) return; // no card: free scroll
       const dir = e.deltaY > 0 ? 1 : -1;
@@ -466,6 +495,7 @@ export function ScrollMap() {
     let touchFired  = false;
     const onTouchStart = (e: TouchEvent) => { touchStartY = e.touches[0].clientY; touchFired = false; };
     const onTouchMove = (e: TouchEvent) => {
+      if (fromAdminUi(e)) return;
       if (navLockRef.current) { e.preventDefault(); return; }
       if (displayedIndexRef.current < 0 || cardClosedRef.current) return;
       const dy  = touchStartY - e.touches[0].clientY; // +ve = swipe up = advance
@@ -488,7 +518,7 @@ export function ScrollMap() {
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
     };
-  }, [N]);
+  }, [N, fromAdminUi]);
 
   /* ── Derived render state ── */
   const waypoints = useMemo(() => getWaypoints(dims.w, dims.h), [dims]);
@@ -518,6 +548,15 @@ export function ScrollMap() {
       {/* ── Sticky viewport ── */}
       <div className="sticky top-16 h-[calc(100vh-4rem)] w-full overflow-hidden">
 
+        <EditButton
+          title="Mapa y tema"
+          sections={[
+            { label: "Puertos", kind: "block", key: "home.map" },
+            { label: "Imágenes", kind: "block", key: "site.theme" },
+          ]}
+          className="absolute top-4 left-4"
+        />
+
         {/* Map backgrounds — colour fallback first, then parallax images on top */}
         <div
           className="absolute inset-0 overflow-hidden"
@@ -526,7 +565,7 @@ export function ScrollMap() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/maps/greekMap.jpg"
+            src={content.theme.mapLight}
             alt=""
             style={{
               position: "absolute",
@@ -544,7 +583,7 @@ export function ScrollMap() {
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/maps/nordicMap.jpg"
+            src={content.theme.mapDark}
             alt=""
             style={{
               position: "absolute",
@@ -606,7 +645,7 @@ export function ScrollMap() {
                 key={i}
                 role="button"
                 tabIndex={0}
-                aria-label={`Navegar hasta ${SECTIONS[i].label}`}
+                aria-label={`Navegar hasta ${labels[i]}`}
                 onClick={() => navigateTo(i)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigateTo(i); }
@@ -621,8 +660,8 @@ export function ScrollMap() {
                 {/* Transparent hit area (marker + label) */}
                 <rect x={wp.x - hitW / 2} y={wp.y - hitH * 0.56} width={hitW} height={hitH} fill="transparent" />
                 {isDark
-                  ? <NorseHouseMarker x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
-                  : <TempleMarker     x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
+                  ? <NorseHouseMarker src={content.theme.markerDark} x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
+                  : <TempleMarker     src={content.theme.markerLight} x={wp.x} y={wp.y} size={mSize} glow={isGlowing} />
                 }
                 <rect
                   x={wp.x - lblW / 2} y={lblY}
@@ -638,13 +677,14 @@ export function ScrollMap() {
                   fill={accent}
                   fontFamily="var(--font-quicksand), sans-serif"
                 >
-                  {SECTIONS[i].label}
+                  {labels[i]}
                 </text>
               </g>
             );
           })}
 
-          <TravelerBoat pathRef={pathRef} fraction={boatFrac} totalLen={totalLen} isDark={isDark} isMobile={isMobile} />
+          <TravelerBoat pathRef={pathRef} fraction={boatFrac} totalLen={totalLen} isDark={isDark}
+            boatSrc={{ light: content.theme.boatLight, dark: content.theme.boatDark }} isMobile={isMobile} />
         </svg>
 
         {/* ── Content panels — full-screen, cross-fade when the boat changes port ── */}
@@ -657,7 +697,7 @@ export function ScrollMap() {
             <div
               key={sec.id}
               role="region"
-              aria-label={sec.label}
+              aria-label={labels[i]}
               className={`absolute inset-0 flex${show ? "" : " pointer-events-none"}`}
               style={{ opacity: show ? 1 : 0, transition: "opacity 0.42s ease" }}
             >
@@ -671,9 +711,11 @@ export function ScrollMap() {
               >
                 {/* Constrain width on large screens; min-h-full ensures overflow scrolls the card */}
                 <div className="max-w-xl xl:max-w-2xl mx-auto min-h-full flex flex-col justify-center py-14">
-                  <SectionContent index={i} isDark={isDark} />
+                  <SectionContent index={i} isDark={isDark} content={content} />
                 </div>
               </div>
+
+              <EditButton title={labels[i]} sections={CARD_EDIT[i]} className="absolute top-4 right-16" />
 
               {/* Close button — pinned to the viewport corner, frees the map/page underneath */}
               <button
@@ -736,7 +778,7 @@ export function ScrollMap() {
                 : "bg-white/90 text-myth-700 hover:bg-white ring-1 ring-myth-300/60"}`}
           >
             <span aria-hidden="true">📖</span>
-            Ver detalle de {SECTIONS[activeIndex].label}
+            Ver detalle de {labels[activeIndex]}
           </button>
         )}
 
@@ -749,7 +791,7 @@ export function ScrollMap() {
             ${isDark ? "bg-night-900/80 text-night-200" : "bg-white/85 text-parchment-800"}`}
           aria-hidden="true"
         >
-          ↓ Desplázate para explorar el mapa
+          {content.map.scrollHint}
         </div>
 
         {/* Section progress dots + scroll direction cues */}
@@ -759,8 +801,8 @@ export function ScrollMap() {
             {/* Scroll-up cue — indicates a previous section exists */}
             <button
               type="button"
-              aria-label={activeIndex > 0 ? `Sección anterior: ${SECTIONS[activeIndex - 1].label}` : undefined}
-              title={activeIndex > 0 ? SECTIONS[activeIndex - 1].label : undefined}
+              aria-label={activeIndex > 0 ? `Sección anterior: ${labels[activeIndex - 1]}` : undefined}
+              title={activeIndex > 0 ? labels[activeIndex - 1] : undefined}
               onClick={() => activeIndex > 0 && navigateTo(activeIndex - 1)}
               tabIndex={arrived && activeIndex > 0 ? 0 : -1}
               className={[
@@ -781,7 +823,7 @@ export function ScrollMap() {
                 <button
                   key={i}
                   type="button"
-                  aria-label={`Navegar hasta ${sec.label}`}
+                  aria-label={`Navegar hasta ${labels[i]}`}
                   aria-current={i === activeIndex}
                   onClick={() => navigateTo(i)}
                   className={`rounded-full transition-all duration-500 hover:scale-125
@@ -798,8 +840,8 @@ export function ScrollMap() {
             {/* Scroll-down cue — indicates a next section exists */}
             <button
               type="button"
-              aria-label={activeIndex < N - 1 ? `Siguiente sección: ${SECTIONS[activeIndex + 1].label}` : undefined}
-              title={activeIndex < N - 1 ? SECTIONS[activeIndex + 1].label : undefined}
+              aria-label={activeIndex < N - 1 ? `Siguiente sección: ${labels[activeIndex + 1]}` : undefined}
+              title={activeIndex < N - 1 ? labels[activeIndex + 1] : undefined}
               onClick={() => activeIndex < N - 1 && navigateTo(activeIndex + 1)}
               tabIndex={arrived && activeIndex < N - 1 ? 0 : -1}
               className={[
@@ -820,344 +862,3 @@ export function ScrollMap() {
     </section>
   );
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════════
-   SECTION CONTENT CARDS
-   ═══════════════════════════════════════════════════════════════════════════════ */
-
-function SectionContent({ index, isDark }: { index: number; isDark: boolean }) {
-  switch (index) {
-    case 0: return <AuthorCard isDark={isDark} />;
-    case 1: return <BooksCard isDark={isDark} />;
-    case 2: return <CharactersCard isDark={isDark} />;
-    case 3: return <NewsCard isDark={isDark} />;
-    case 4: return <CuriositiesCard isDark={isDark} />;
-    case 5: return <ContactCard isDark={isDark} />;
-    default: return null;
-  }
-}
-
-/* ── Author ── */
-function AuthorCard({ isDark }: { isDark: boolean }) {
-  return (
-    <div className="p-6 sm:p-8 xl:p-10 space-y-5 text-center">
-      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
-        Sobre el autor
-      </h2>
-
-      {/* Decorative divider */}
-      <div className="flex items-center gap-3" aria-hidden="true">
-        <div className={`h-px flex-1 bg-gradient-to-r from-transparent ${isDark ? "via-night-500" : "via-myth-300"} to-transparent`} />
-        <span className="text-xl">🏛️</span>
-        <div className={`h-px flex-1 bg-gradient-to-r from-transparent ${isDark ? "via-night-500" : "via-myth-300"} to-transparent`} />
-      </div>
-
-      <p className={`text-sm xl:text-base leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}>
-        Periodista, padre y eterno enamorado de la Historia.{" "}
-        <strong>Un narrador que acerca las grandes leyendas del mundo a los más pequeños.</strong>{" "}
-        Desde las aventuras de Odiseo hasta los misterios de los dioses nórdicos, Miguel Turullols
-        transforma los mitos en historias que atrapan, emocionan y despiertan la curiosidad de los
-        jóvenes lectores.
-      </p>
-
-      <Link
-        href="/autor"
-        className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold
-          shadow-md hover:shadow-lg transition-all duration-300
-          focus:outline-none focus:ring-2 focus:ring-offset-2
-          ${isDark
-            ? "bg-night-700 hover:bg-night-600 text-night-100 focus:ring-night-500"
-            : "bg-myth-600 hover:bg-myth-700 text-white focus:ring-myth-500"
-          }`}
-      >
-        Ver Autor
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-      </Link>
-    </div>
-  );
-}
-
-/* ── Books ── */
-const BOOKS = [
-  { id: "mitos-griegos",  title: "Mitos Griegos para los Más Pequeños",  mythology: "Griega",  ageRange: "4-8 años", emoji: "⚡",
-    description: "Acompaña a Zeus, Atenea y Heracles en sus increíbles aventuras por el Olimpo." },
-  { id: "mitos-nordicos", title: "Mitos Nórdicos para los Más Pequeños", mythology: "Nórdica", ageRange: "4-8 años", emoji: "🔨",
-    description: "Viaja a Asgard junto a Thor, Odín y Loki. Conoce al gigantesco lobo Fenrir." },
-  { id: "mitos-egipcios", title: "Mitos Egipcios para los Más Pequeños", mythology: "Egipcia", ageRange: "4-8 años", emoji: "🏺",
-    description: "Navega por el Nilo con Ra, Isis y Osiris. Explora las pirámides y descifra jeroglíficos." },
-];
-
-function BooksCard({ isDark }: { isDark: boolean }) {
-  return (
-    <div className="p-6 sm:p-8 xl:p-10 space-y-5">
-      <div>
-        <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
-          📚 Libros
-        </h2>
-      </div>
-      <div className={`space-y-3 text-sm xl:text-base leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}>
-        <p>
-          Las historias antiguas vuelven a cobrar vida para nuevas generaciones. Mitos y
-          aventuras de Grecia, Roma y los grandes imperios del pasado, adaptados con todo el
-          cariño del mundo para que los jóvenes lectores de hoy puedan vivirlos por primera
-          vez… y los mayores volver a enamorarse de ellos.
-        </p>
-
-      </div>
-      <a
-        href="/libros"
-        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm
-          shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200
-          ${ isDark
-            ? "bg-night-500 hover:bg-night-600 text-white"
-            : "bg-myth-500 hover:bg-myth-600 text-white"}`}
-      >
-        Ver libros
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-        </svg>
-      </a>
-    </div>
-  );
-}
-
-/* ── Characters ── */
-const CHARACTERS = [
-  { name: "Odiseo",     role: "Rey de Ítaca",          emoji: "⚔️",  traits: ["Prudente", "Astuto"] },
-  { name: "Mareticles", role: "Mejor amiga de Odiseo", emoji: "✨",  traits: ["Valiente", "Graciosa"] },
-  { name: "Atenea",     role: "Diosa de la Sabiduría", emoji: "🦉",  traits: ["Sabia", "Protectora"] },
-  { name: "Polifemo",   role: "El Cíclope",            emoji: "👁️",  traits: ["Enorme", "Feroz"] },
-  { name: "Circe",      role: "La Hechicera",          emoji: "🧙‍♀️", traits: ["Misteriosa", "Poderosa"] },
-  { name: "Poseidón",   role: "Dios del Mar",          emoji: "🔱",  traits: ["Iracundo", "Implacable"] },
-];
-
-function CharactersCard({ isDark }: { isDark: boolean }) {
-  return (
-    <div className="p-6 sm:p-8 xl:p-10 space-y-4">
-      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
-        🎭 Personajes
-      </h2>
-      <p className={`text-sm xl:text-base ${isDark ? "text-night-300" : "text-parchment-700"}`}>
-        Los protagonistas del gran viaje de regreso a Ítaca
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        {CHARACTERS.slice(0,2).map((c) => (
-          <div key={c.name}
-            className={`p-3 rounded-xl text-center transition-colors
-              ${isDark ? "bg-night-800/60 hover:bg-night-800" : "bg-parchment-50/80 hover:bg-parchment-100"}`}>
-            <span className="text-2xl block">{c.emoji}</span>
-            <p className={`text-xs font-bold mt-1 ${isDark ? "text-night-200" : "text-myth-700"}`}>{c.name}</p>
-            <p className={`text-[10px] ${isDark ? "text-night-400" : "text-parchment-700"}`}>{c.role}</p>
-            <div className="flex flex-wrap justify-center gap-1 mt-1.5">
-              {c.traits.map((t) => (
-                <span key={t} className={`text-[9px] px-1.5 py-0.5 rounded-full
-                  ${isDark ? "bg-night-700 text-night-300" : "bg-parchment-200 text-parchment-700"}`}>
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-      <Link
-        href="/personajes"
-        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm
-          shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200
-          ${isDark
-            ? "bg-night-500 hover:bg-night-600 text-white"
-            : "bg-myth-500 hover:bg-myth-600 text-white"}`}
-      >
-        Ver personajes
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-        </svg>
-      </Link>
-    </div>
-  );
-}
-
-/* ── News ── */
-const NEWS = [
-  { title: "Christopher Nolan lleva La Odisea al cine", category: "Cine", date: "2026",
-    excerpt: "El director ha anunciado una adaptación cinematográfica de La Odisea de Homero.", highlight: true },
-  { title: "La mitología griega vuelve a las aulas", category: "Educación", date: "2025",
-    excerpt: "Cada vez más colegios incluyen episodios de mitología clásica en sus programas.", highlight: false },
-  { title: "«La Odisea… y Mareticles» ya está en camino", category: "Libros", date: "2025",
-    excerpt: "La primera novela de Miguel Turullols, próxima a ver la luz.", highlight: false },
-];
-
-function NewsCard({ isDark }: { isDark: boolean }) {
-  return (
-    <div className="p-6 sm:p-8 xl:p-10 space-y-4">
-      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
-        📰 Noticias
-      </h2>
-      <p className={`text-sm xl:text-base leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
-        El mundo de la mitología no descansa. Adaptaciones cinematográficas, novedades editoriales
-        y las últimas noticias del universo mitológico que merecen ser contadas.
-      </p>
-      <Link
-        href="/noticias"
-        className={`mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl
-          text-sm font-semibold transition-all duration-200
-          shadow hover:shadow-md hover:-translate-y-0.5
-          ${ isDark
-            ? "bg-night-600 text-white hover:bg-night-500"
-            : "bg-myth-500 text-white hover:bg-myth-600"}`}
-      >
-        Ver noticias
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-        </svg>
-      </Link>
-    </div>
-  );
-}
-
-/* ── Curiosities data ── */
-const GREEK_CURIOSITIES = [
-  { emoji: "⚡", title: "El Monte Olimpo",        fact: "Con 2.917 m de altura, fue el hogar de los doce dioses olímpicos: Zeus, Atenea, Ares y los demás inmortales." },
-  { emoji: "🔥", title: "El fuego de Prometeo",   fact: "Prometeo robó el fuego del Olimpo para darlo a los humanos. Zeus lo castigó encadenándolo y un águila le devoraba el hígado eternamente." },
-  { emoji: "🐍", title: "La hidra de Lerna",      fact: "Por cada cabeza que Heracles cortaba a la hidra, le crecían dos. Solo el fuego sellaba el cuello e impedía su regeneración." },
-  { emoji: "🏛️", title: "Los titanes",            fact: "Los titanes gobernaron antes que los dioses olímpicos. Crono, su señor, fue derrocado por su propio hijo Zeus en la titanomaquia." },
-  { emoji: "🌊", title: "El nacimiento de Afrodita", fact: "Afrodita, diosa del amor, nació de la espuma marina (en griego «afros») frente a las costas de Chipre." },
-  { emoji: "🌀", title: "El laberinto de Creta",  fact: "Dédalo construyó el laberinto para encerrar al Minotauro, el monstruo mitad hombre mitad toro del rey Minos." },
-  { emoji: "☀️", title: "El vuelo de Ícaro",      fact: "Ícaro voló con alas de cera y plumas, pero se acercó demasiado al sol; la cera se fundió y cayó al mar Egeo." },
-  { emoji: "👁️", title: "La mirada de Medusa",   fact: "Medusa fue una sacerdotisa transformada por Atenea: sus cabellos se volvieron serpientes y su mirada petrificaba a cualquier mortal." },
-  { emoji: "⚓", title: "La Odisea",              fact: "Tras la caída de Troya, Odiseo tardó diez años en regresar a Ítaca, desafiando cíclopes, sirenas y la ira del dios Poseidón." },
-  { emoji: "🦅", title: "El águila de Zeus",      fact: "El águila era el animal sagrado de Zeus y actuaba como mensajero entre el Olimpo y el mundo de los mortales." },
-];
-
-const NORSE_CURIOSITIES = [
-  { emoji: "🔨", title: "El Mjolnir de Thor",     fact: "El martillo de Thor era tan pesado que nadie más podía levantarlo. Para los vikingos era símbolo de protección y fertilidad." },
-  { emoji: "👁️", title: "El ojo de Odín",        fact: "Odín sacrificó su ojo en el pozo de Mimir para obtener la sabiduría cósmica. Por eso siempre se le representa tuerto." },
-  { emoji: "🌳", title: "Yggdrasil",              fact: "El árbol del mundo nórdico conecta los nueve reinos, desde Asgard —hogar de los dioses— hasta Niflheim, el reino helado de los muertos." },
-  { emoji: "⚔️", title: "Las valquirias",         fact: "Las valquirias eran guerreras enviadas por Odín para elegir a los caídos en batalla y conducirlos al Valhalla." },
-  { emoji: "🐺", title: "Fenrir",                 fact: "Fenrir, el lobo colosal hijo de Loki, está encadenado con la cuerda mágica Gleipnir; se liberará en el ragnarök para devorar al propio Odín." },
-  { emoji: "🌈", title: "El Bifröst",             fact: "El Bifröst es el puente arcoíris que une Asgard, ciudad de los dioses, con Midgard, el mundo de los humanos." },
-  { emoji: "💥", title: "El ragnarök",            fact: "El ragnarök es la batalla final nórdica: Odín, Thor y Freyr morirán, la Tierra arderá y se hundirá, para después renacer." },
-  { emoji: "🎭", title: "Loki el embaucador",     fact: "Loki, dios del engaño, orquestó la muerte de Balder —dios de la luz— disparándole una flecha de muérdago, el único material que podía herirlo." },
-  { emoji: "🔱", title: "La lanza Gungnir",       fact: "La lanza Gungnir de Odín fue forjada por los enanos maestros (dvergr). Nunca fallaba su objetivo y representaba el poder soberano." },
-  { emoji: "🏰", title: "El Valhalla",            fact: "El Valhalla era el salón dorado de Odín donde los guerreros caídos festejaban y combatían cada día hasta el ragnarök." },
-];
-
-/* ── Curiosities card ── */
-function CuriositiesCard({ isDark }: { isDark: boolean }) {
-  // Daily rotation: use day-of-year so the curiosity changes each day
-  const dayOfYear = Math.floor(
-    (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86_400_000
-  );
-  const pool = isDark ? NORSE_CURIOSITIES : GREEK_CURIOSITIES;
-  const item = pool[dayOfYear % pool.length];
-
-  return (
-    <div className="p-6 sm:p-8 xl:p-10 space-y-5">
-      <div>
-        <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
-          ✨ Curiosidades
-        </h2>
-        <p className={`mt-2 text-sm xl:text-base leading-relaxed ${isDark ? "text-night-300" : "text-parchment-700"}`}>
-          {isDark ? "Secretos del norte que pocos conocen" : "Maravillas del mundo clásico"}
-        </p>
-      </div>
-
-      {/* Curiosity of the day */}
-      <div className={`p-5 rounded-2xl ${isDark
-        ? "bg-night-800/70 ring-1 ring-night-600/40"
-        : "bg-parchment-50/90 ring-1 ring-myth-200/60"}`}>
-        <div className="flex items-start gap-4">
-          <span className="text-4xl flex-shrink-0 mt-0.5">{item.emoji}</span>
-          <div className="space-y-2">
-            <h3 className={`text-base font-bold ${isDark ? "text-night-200" : "text-myth-700"}`}>
-              {item.title}
-            </h3>
-            <p className={`text-sm xl:text-base leading-relaxed ${isDark ? "text-night-300" : "text-parchment-800"}`}>
-              {item.fact}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className={`flex items-center justify-center gap-1.5 text-[11px] font-semibold py-2 rounded-lg
-        ${isDark ? "bg-night-700/40 text-night-400" : "bg-parchment-100 text-parchment-700"}`}>
-        <span>📅</span>
-        <span>{isDark ? "Curiosidad nórdica del día" : "Curiosidad griega del día"}</span>
-      </div>
-    </div>
-  );
-}
-
-/* ── Contact ── */
-function ContactCard({ isDark }: { isDark: boolean }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setStatus("sending");
-    setTimeout(() => setStatus("sent"), 1200);
-  }
-
-  return (
-    <div className="p-6 sm:p-8 xl:p-10 space-y-5">
-      <h2 className={`font-display text-2xl xl:text-3xl font-bold ${isDark ? "text-night-300" : "text-myth-700"}`}>
-        ✉️ Contacto
-      </h2>
-
-      <div id="descargas" className={`p-4 rounded-xl ${isDark ? "bg-night-700/60" : "bg-myth-50"}`}>
-        <div className="flex items-center gap-3">
-          <span className="text-3xl">📖</span>
-          <div>
-            <p className={`text-sm font-bold ${isDark ? "text-night-200" : "text-myth-700"}`}>Capítulo de prueba gratis</p>
-            <p className={`text-xs mt-0.5 ${isDark ? "text-night-400" : "text-parchment-700"}`}>Descarga el primer capítulo</p>
-          </div>
-        </div>
-        <a href="/downloads/capitulo-prueba.pdf" download
-          className={`mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors
-            ${isDark ? "bg-night-500 text-white hover:bg-night-400" : "bg-myth-500 text-white hover:bg-myth-600"}`}>
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Descargar PDF
-        </a>
-      </div>
-
-      {status === "sent" ? (
-        <div className={`flex items-center gap-3 p-4 rounded-xl text-sm font-medium
-          ${isDark ? "bg-green-900/30 text-green-300" : "bg-green-50 text-green-700"}`}>
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path d="M5 13l4 4L19 7" />
-          </svg>
-          ¡Mensaje enviado!
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-          <div className="grid grid-cols-2 gap-3">
-            <input name="name" type="text" required placeholder="Nombre"
-              className={`w-full px-3 py-2 rounded-lg text-xs border outline-none transition-colors
-                ${isDark
-                  ? "bg-night-700 border-night-600 text-night-100 placeholder:text-night-500 focus:ring-2 focus:ring-night-400/30"
-                  : "bg-white border-parchment-700 text-parchment-900 placeholder:text-parchment-400 focus:ring-2 focus:ring-myth-400/30"}`} />
-            <input name="email" type="email" required placeholder="Email"
-              className={`w-full px-3 py-2 rounded-lg text-xs border outline-none transition-colors
-                ${isDark
-                  ? "bg-night-700 border-night-600 text-night-100 placeholder:text-night-500 focus:ring-2 focus:ring-night-400/30"
-                  : "bg-white border-parchment-700 text-parchment-900 placeholder:text-parchment-400 focus:ring-2 focus:ring-myth-400/30"}`} />
-          </div>
-          <textarea name="message" required rows={3} placeholder="Tu mensaje…"
-            className={`w-full px-3 py-2 rounded-lg text-xs resize-none border outline-none transition-colors
-              ${isDark
-                ? "bg-night-700 border-night-600 text-night-100 placeholder:text-night-500 focus:ring-2 focus:ring-night-400/30"
-                : "bg-white border-parchment-700 text-parchment-900 placeholder:text-parchment-400 focus:ring-2 focus:ring-myth-400/30"}`} />
-          <button type="submit" disabled={status === "sending"}
-            className={`w-full py-2.5 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-60
-              ${isDark ? "bg-night-500 hover:bg-night-400" : "bg-myth-500 hover:bg-myth-600"}`}>
-            {status === "sending" ? "Enviando…" : "Enviar mensaje ✉️"}
-          </button>
-        </form>
-      )}
-    </div>
-  );
-}
-

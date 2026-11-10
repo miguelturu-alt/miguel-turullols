@@ -4,15 +4,13 @@ import { useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui";
+import { safeSrc } from "@/lib/content/image";
 
 // Loaded dynamically to avoid SSR — hCaptcha needs the browser
 const HCaptcha = dynamic(() => import("@hcaptcha/react-hcaptcha"), { ssr: false });
 
 const SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY ?? "";
 
-// Path to the free sample chapter (lives in /public/downloads).
-const PDF_PATH = "/downloads/La Odisea - capítulo de prueba.pdf";
-const PDF_FILENAME = "La Odisea - capítulo de prueba.pdf";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Feature flag — flip to `true` once the email backend (Resend + custom domain)
@@ -22,10 +20,10 @@ const PDF_FILENAME = "La Odisea - capítulo de prueba.pdf";
 // ─────────────────────────────────────────────────────────────────────────────
 const REQUIRE_FORM = false;
 
-function triggerDownload() {
+function triggerDownload(pdfUrl: string, filename: string) {
   const link = document.createElement("a");
-  link.href = encodeURI(PDF_PATH);
-  link.download = PDF_FILENAME;
+  link.href = safeSrc(pdfUrl);
+  link.download = filename;
   link.click();
 }
 
@@ -64,7 +62,12 @@ function DownloadIcon() {
   );
 }
 
-function ChapterForm({ onClose }: { onClose: () => void }) {
+interface PdfProps {
+  pdfUrl: string;
+  filename: string;
+}
+
+function ChapterForm({ onClose, pdfUrl, filename }: { onClose: () => void } & PdfProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -104,7 +107,7 @@ function ChapterForm({ onClose }: { onClose: () => void }) {
       }
       setStatus("sent");
       // Trigger the PDF download after successful submission
-      triggerDownload();
+      triggerDownload(pdfUrl, filename);
     } catch {
       setErrorMsg("Error de red. Comprueba tu conexión e inténtalo de nuevo.");
       setStatus("error");
@@ -236,14 +239,14 @@ function ChapterForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function ChapterDownloadButton() {
+export function ChapterDownloadButton({ pdfUrl, filename }: PdfProps) {
   const [open, setOpen] = useState(false);
 
   const button = (
     <Button
       variant="secondary"
       icon={<DownloadIcon />}
-      onClick={() => (REQUIRE_FORM ? setOpen(true) : triggerDownload())}
+      onClick={() => (REQUIRE_FORM ? setOpen(true) : triggerDownload(pdfUrl, filename))}
     >
       Descarga un capítulo gratis
     </Button>
@@ -261,7 +264,7 @@ export function ChapterDownloadButton() {
         onClose={() => setOpen(false)}
         title="Descarga el primer capítulo"
       >
-        <ChapterForm onClose={() => setOpen(false)} />
+        <ChapterForm onClose={() => setOpen(false)} pdfUrl={pdfUrl} filename={filename} />
       </Modal>
     </>
   );
