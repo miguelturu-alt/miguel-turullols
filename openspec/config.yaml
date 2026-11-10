@@ -1,36 +1,36 @@
 schema: spec-driven
 
 context: |
-  Proyecto: web de autor (mythbook-author) para libros infantiles de mitología.
-  Next.js 16 (App Router) + React 19 + Tailwind 3 + framer-motion, desplegada en Vercel.
-  Rama canónica: `main`.
+  Language: write ALL OpenSpec artifacts (proposal, design, tasks, specs, archive summaries)
+  in ENGLISH, even when the user's prompt is in Spanish. Keep SHALL/MUST keywords and
+  structural headings in English as the validator requires.
 
-  Idioma: todos los artefactos (proposal, design, tasks, specs) en ESPAÑOL. Las palabras
-  clave normativas SHALL/MUST y los encabezados estructurales de OpenSpec se dejan en inglés
-  porque el validador las exige.
+  Project: author website (mythbook-author) for children's mythology books.
+  Next.js 16 (App Router) + React 19 + Tailwind 3 + framer-motion, deployed on Vercel.
+  Canonical branch: `main`.
 
-  Restricciones que NO se deducen leyendo el código:
-  - La navegación principal es el ScrollMap (src/components/ScrollMap.tsx): scroll-hijack con
-    saltos entre secciones, prioridad al scroll interno, y secuencia fade-out → barco viaja →
-    fade-in. Cualquier cambio de navegación debe respetar ese modelo.
-  - La descarga de capítulos usa el flag REQUIRE_FORM; el backend (Resend + hCaptcha) está
-    pendiente del dominio propio.
-  - Nunca meter secretos (.env.local, claves de Resend/hCaptcha) en specs ni en código.
+  Constraints that are NOT obvious from reading the code:
+  - Main navigation is the ScrollMap (src/components/ScrollMap.tsx): scroll-hijack hops
+    between sections, inner scroll takes priority, and the sequence is fade-out → boat
+    travels → fade-in. Any navigation change must respect that model.
+  - Chapter download uses the REQUIRE_FORM flag; the backend (Resend + hCaptcha) is pending
+    the custom domain.
+  - Never put secrets (.env.local, Resend/hCaptcha keys) in specs or code.
 
 rules:
   proposal:
-    - Indicar explícitamente qué queda fuera de alcance.
-    - Si el cambio toca ScrollMap o la navegación, decir qué comportamiento actual se conserva.
+    - Explicitly state what is out of scope.
+    - If the change touches ScrollMap or navigation, state which current behavior is preserved.
   design:
-    - Si hay animaciones, indicar cómo se comportan con prefers-reduced-motion y en móvil.
+    - If there are animations, describe behavior under prefers-reduced-motion and on mobile.
   tasks:
-    - Incluir una tarea final de verificación (lint y build) antes de dar el cambio por terminado.
+    - Include a final verification task (lint and build) before considering the change done.
 
 operations:
   apply:
     guidance:
-      - No hacer commit ni despliegue durante apply; solo cuando el usuario lo pida.
-      - Marcar cada tarea en tasks.md en cuanto se complete.
+      - Do not commit or deploy during apply; only when the user asks.
+      - Mark each task in tasks.md as soon as it is completed.
   archive:
     guidance:
-      - Archivar solo después de que el cambio esté desplegado y verificado (o descartado).
+      - Archive only after the change is deployed and verified (or discarded).
