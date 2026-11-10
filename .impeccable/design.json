@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-10T00:00:00.000Z",
+  "title": "Design System: Miguel Turullols",
+  "extensions": {
+    "colorMeta": {
+      "parchment-cream": { "role": "neutral", "displayName": "Parchment Cream", "canonical": "#FFFDF7", "tonalRamp": ["#3D2A00", "#5C4200", "#7A5800", "#E6A800", "#FFD866", "#FFE8A3", "#FFF3CC", "#FFFDF7"] },
+      "myth-terracotta": { "role": "secondary", "displayName": "Myth Terracotta", "canonical": "#A83E15", "tonalRamp": ["#2F1104", "#461A07", "#612409", "#83300F", "#A83E15", "#E06030", "#F28558", "#FFE0CC"] },
+      "azure-aegean": { "role": "primary", "displayName": "Aegean Azure", "canonical": "#3D6AFF", "tonalRamp": ["#001F80", "#002DB3", "#0039E6", "#1A4FFF", "#3D6AFF", "#5C82FF", "#B3C7FF", "#F0F4FF"] },
+      "night-violet": { "role": "primary", "displayName": "Night Violet", "canonical": "#7C3AED", "tonalRamp": ["#0B0618", "#140D2E", "#1E1145", "#6D28D9", "#7C3AED", "#A78BFA", "#C4B5FD", "#F5F3FF"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero title only." },
+      "headline": { "displayName": "Headline", "purpose": "Map card and page section titles." },
+      "body": { "displayName": "Body", "purpose": "Reading text, 18px desktop / 16px mobile." }
+    },
+    "shadows": [
+      { "name": "resting", "value": "0 1px 2px rgba(0,0,0,0.05)", "purpose": "Primary buttons at rest." },
+      { "name": "raised", "value": "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)", "purpose": "CTAs, map controls, book covers." },
+      { "name": "map-panel", "value": "0 25px 50px -12px rgba(0,0,0,0.25)", "purpose": "Translucent card over the map." }
+    ],
+    "motion": [
+      { "name": "theme-fade", "value": "0.3s ease", "purpose": "Background and text color on theme switch." },
+      { "name": "button-state", "value": "200ms", "purpose": "Button hover and press." },
+      { "name": "reveal", "value": "0.7s ease", "purpose": "Section reveal with 30px upward travel." },
+      { "name": "book-hover", "value": "spring stiffness 400, damping 24", "purpose": "Book card lift." }
+    ],
+    "breakpoints": [
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action in the day theme.",
+      "html": "<button class=\"ds-btn-primary\">Ver libros</button>",
+      "css": ".ds-btn-primary{background:#3D6AFF;color:#fff;padding:12px 24px;border:0;border-radius:12px;font:600 14px Quicksand,system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.05);cursor:pointer;transition:all .2s}.ds-btn-primary:hover{background:#1A4FFF;box-shadow:0 4px 6px rgba(0,0,0,.1)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:3px solid #A83E15;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Outlined alternative action.",
+      "html": "<button class=\"ds-btn-secondary\">Conoce al autor</button>",
+      "css": ".ds-btn-secondary{background:transparent;color:#0039E6;padding:12px 24px;border:2px solid #5C82FF;border-radius:12px;font:600 14px Quicksand,system-ui,sans-serif;cursor:pointer;transition:all .2s}.ds-btn-secondary:hover{background:#F0F4FF}.ds-btn-secondary:focus-visible{outline:3px solid #A83E15;outline-offset:2px}"
+    },
+    {
+      "name": "Map CTA",
+      "kind": "button",
+      "refersTo": "button-map-cta",
+      "description": "Pill call to action inside a map card.",
+      "html": "<a class=\"ds-map-cta\" href=\"#\">Saber más →</a>",
+      "css": ".ds-map-cta{display:inline-flex;align-items:center;gap:8px;background:#83300F;color:#fff;padding:10px 24px;border-radius:9999px;font:600 14px Quicksand,system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 6px rgba(0,0,0,.1);transition:all .3s}.ds-map-cta:hover{background:#612409;box-shadow:0 10px 15px rgba(0,0,0,.15)}.ds-map-cta:focus-visible{outline:3px solid #A83E15;outline-offset:2px}"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Category or tag pill.",
+      "html": "<span class=\"ds-badge\">Mitología griega</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;background:#FFE0CC;color:#612409;font:600 12px Quicksand,system-ui,sans-serif}"
+    },
+    {
+      "name": "Map Card",
+      "kind": "card",
+      "description": "Translucent blurred panel that opens at each port.",
+      "html": "<div class=\"ds-map-card\"><h2>Los libros</h2><p>Aventuras para jóvenes lectores.</p></div>",
+      "css": ".ds-map-card{padding:32px;border-radius:16px;background:rgba(255,253,247,.85);backdrop-filter:blur(16px);box-shadow:0 25px 50px -12px rgba(0,0,0,.25);color:#5C4200;font:400 16px/1.7 Quicksand,system-ui,sans-serif}.ds-map-card h2{margin:0 0 12px;font:700 1.75rem Fredoka,Quicksand,sans-serif;color:#612409}.ds-map-card p{margin:0}"
+    },
+    {
+      "name": "Book Card",
+      "kind": "card",
+      "description": "Cover with ring and lift on hover.",
+      "html": "<div class=\"ds-book\"><div class=\"ds-book-cover\"></div><p>La Odisea y Mareticles</p></div>",
+      "css": ".ds-book{width:160px;cursor:pointer}.ds-book-cover{height:220px;border-radius:16px;background:linear-gradient(160deg,#F28558,#A83E15);box-shadow:0 4px 6px rgba(0,0,0,.1);outline:1px solid rgba(0,0,0,.05);transition:all .3s}.ds-book:hover .ds-book-cover{transform:translateY(-6px);box-shadow:0 20px 25px rgba(0,0,0,.15)}.ds-book p{margin:12px 2px 0;font:600 1rem Fredoka,sans-serif;color:#612409}"
+    }
+  ],
+  "narrative": {
+    "northStar": "One Map, Two Worlds",
+    "overview": "The site is a voyage. By day the map is Ancient Greece: Aegean blues, sun-warmed parchment and terracotta. By night it becomes Scandinavia: deep indigo skies, violet and lavender, with the same map, the same boat and the same ports. The theme switch is not a color inversion but a change of mythology. Each world has its own boat, port marker and theme badge illustration, and the visitor is the crew.\n\nThe mood is warm, playful and adventurous, with an epic undertone that stays kind. It speaks to children first and to the adults who buy and recommend the books. Rounded forms, friendly type and drifting clouds and twinkling stars carry the playfulness; the myth-world weight comes from the illustrated map art, the parchment and night palettes, and the content itself.",
+    "keyCharacteristics": [
+      "Two complete themes tied to two mythologies (Greek day, Nordic night), switched with a view-transition.",
+      "A navigation model built around an illustrated map, a boat and ports rather than a page list.",
+      "Soft, rounded, friendly geometry throughout; large radii and gentle elevation.",
+      "Content is user-edited, so rich text and images must hold up in both themes."
+    ],
+    "rules": [
+      { "name": "The Two-Mythologies Rule", "body": "Every color decision is made twice: a Greek-day value and a Nordic-night value. Never ship a surface that only works in one theme.", "section": "colors" },
+      { "name": "The Accent-Per-World Rule", "body": "Azure is the day action color, terracotta is the day map accent, violet is the night action color. Do not mix Azure into the night theme or violet into the day theme.", "section": "colors" },
+      { "name": "The Storybook Headline Rule", "body": "Headings are always Fredoka; running text is always Quicksand. No third family.", "section": "typography" },
+      { "name": "The Glass-Over-Map Rule", "body": "Panels over the map are translucent and blurred; never an opaque slab that hides the voyage.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do design every surface for both worlds: Greek day and Nordic night.",
+      "Do keep headings in Fredoka and running text in Quicksand.",
+      "Do use large radii (12px, 16px, or pill) and soft shadows that lift on hover.",
+      "Do keep panels over the map translucent and blurred so the map stays visible.",
+      "Do keep focus visible (3px accent outline, 2px offset) and respect AA contrast on both palettes.",
+      "Do let the owner-edited content (rich text, images) look right without per-item styling."
+    ],
+    "donts": [
+      "Don't use a purple/violet accent in the day theme or azure as an action color at night.",
+      "Don't add a third typeface or a hard, sharp-cornered style that breaks the storybook softness.",
+      "Don't hide the boat's journey behind opaque content or make the boat jump between ports.",
+      "Don't rely on color alone to separate news categories; keep the text label."
+    ]
+  }
+}
