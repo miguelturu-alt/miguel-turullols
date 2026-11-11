@@ -148,16 +148,16 @@ A centered container up to `max-w-6xl` with 16/24/32px gutters at the three brea
 
 ## Elevation & Depth
 
-Hybrid. Surfaces rest flat or with a small shadow (`shadow-sm` to `shadow-md`) and rise on interaction (`hover:shadow-lg` / `shadow-xl`, with a small lift of 2px to 6px). Map cards are translucent panels with a strong backdrop blur and `shadow-2xl`, so the illustrated map stays visible through them. Depth in the hero is atmospheric: drifting clouds by day, twinkling stars by night.
+Hybrid. Surfaces rest flat or with a small shadow (`shadow-sm` to `shadow-md`) and rise on interaction (`hover:shadow-lg` / `shadow-xl`, with a small lift of 2px to 6px). Map cards sit on a light veil (10px backdrop blur plus a 50–55% tint) so the illustrated map stays visible, softly out of focus, behind the text. Depth in the hero is atmospheric: drifting clouds by day, twinkling stars by night.
 
 ### Shadow Vocabulary
 - **Resting** (`shadow-sm`): primary buttons.
 - **Raised** (`shadow-md` / `shadow-lg`): CTAs, round map controls, book covers.
 - **Hover lift** (`shadow-xl`, with `-translate-y-0.5` or `-translate-y-1.5`): cards and CTAs on hover.
-- **Map panel** (`shadow-2xl` + `backdrop-blur-md`): the card that opens at each port. Its opacity is animated on the blurred panel itself, never on a parent, or the blur pops in at the end of the fade.
+- **Map veil** (`backdrop-filter: blur(10px) saturate(1.15)` + parchment-cream at 50% by day, night-deep at 55% by night): the layer behind each port's card. The blur and tint are the open/close transition: they ramp in on docking (about 520ms) and out before the boat departs (300ms), with the text entering about 140ms after the veil. No ancestor of the veil may have opacity below 1, or the browser drops the blur during the fade.
 
 ### Named Rules
-**The Glass-Over-Map Rule.** Panels over the map are translucent and blurred; never an opaque slab that hides the voyage.
+**The Glass-Over-Map Rule.** Panels over the map are translucent and blurred; never an opaque slab that hides the voyage. Keep body text at AA against the darkest point of the blurred map (currently about 6.4:1 by day).
 
 ## Shapes
 
@@ -177,7 +177,7 @@ Generous, friendly rounding. Buttons and inputs use 12px (`rounded-xl`), cards a
 
 ### Cards / Containers
 - **Book card:** 16px-rounded cover with a faint ring, `shadow-md` that grows to `shadow-xl` on hover, a gentle upward lift and a subtle dark gradient on hover, with a Fredoka title below.
-- **Map card:** translucent blurred panel with generous padding (24 to 40px), a Fredoka headline, a hairline divider with an emoji, rich text and one CTA.
+- **Map card:** text over the map veil with generous padding (24 to 40px), a Fredoka headline, a hairline divider with an emoji, rich text and one CTA.
 - **Background and border:** warm white or deep indigo surface, thin theme-colored border.
 
 ### Navigation

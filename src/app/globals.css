@@ -188,8 +188,6 @@
 
 /* ========== Map Content Cards ========== */
 .map-card {
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
   scrollbar-width: thin;
 }
 

@@ -41,9 +41,16 @@ const INTRO_VH   = 30;  // entrada antes del primer puerto
 const OUTRO_VH   = 60;  // cola tras el último puerto (hasta el pie)
 
 // Navegación: con una tarjeta abierta, cada gesto se convierte en un salto de puerto a puerto.
-const FADE_OUT_MS     = 240; // la tarjeta se desvanece antes de que zarpe el barco
-const REVEAL_MS       = 460; // aparición de la tarjeta al atracar
-const REVEAL_DELAY_MS = 110; // breve pausa tras atracar, antes de mostrar la tarjeta
+const FADE_OUT_MS     = 300; // la tarjeta se desvanece y el mapa se enfoca antes de que zarpe el barco
+const REVEAL_MS       = 520; // el velo desenfoca el mapa al atracar
+const REVEAL_DELAY_MS = 90;  // breve pausa tras atracar, antes de empezar a abrir la tarjeta
+const CONTENT_LAG_MS  = 140; // el texto entra un poco después del velo
+// Velo sobre el mapa: lo bastante ligero para que se vea el mapa, desenfocado, detrás del texto.
+const VEIL_BLUR_PX    = 10;
+const VEIL_LIGHT      = "255, 253, 247"; // parchment-cream
+const VEIL_DARK       = "20, 13, 46";    // night-deep
+const VEIL_ALPHA_LIGHT = 0.5;
+const VEIL_ALPHA_DARK  = 0.55;
 const WHEEL_THRESHOLD = 40;  // delta de rueda acumulado para saltar
 const TOUCH_THRESHOLD = 45;  // px de deslizamiento para saltar
 const GESTURE_GAP_MS  = 220; // pausa que separa un gesto de rueda del siguiente (corta la inercia)
@@ -92,11 +99,22 @@ const MapCard = memo(function MapCard({ index, label, show, isDark, content, scr
   scrollRef: (el: HTMLDivElement | null) => void;
   onClose: () => void;
 }) {
-  // La opacidad va en el propio panel de cristal: si fuera en un contenedor padre, el
-  // desenfoque del fondo no se vería durante el fundido y aparecería de golpe al final.
+  // Abrir: el velo desenfoca y tiñe el mapa, y el texto entra justo después.
+  // Cerrar: el texto se va primero y el mapa vuelve a enfocarse antes de que zarpe el barco.
+  // El velo no tiene ningún antecesor con opacidad < 1: si lo tuviera, el navegador no
+  // aplicaría el desenfoque durante la transición y aparecería de golpe al final.
+  const veilColor = isDark ? VEIL_DARK : VEIL_LIGHT;
+  const veilAlpha = isDark ? VEIL_ALPHA_DARK : VEIL_ALPHA_LIGHT;
+  const veilFilter = show ? `blur(${VEIL_BLUR_PX}px) saturate(1.15)` : "blur(0px) saturate(1)";
+  const veilTransition = (["backdrop-filter", "-webkit-backdrop-filter", "background-color"] as const)
+    .map((prop) => show
+      ? `${prop} ${REVEAL_MS}ms ${REVEAL_EASE} ${REVEAL_DELAY_MS}ms`
+      : `${prop} ${FADE_OUT_MS}ms ease-in-out`)
+    .join(", ");
+  const contentDelay = REVEAL_DELAY_MS + CONTENT_LAG_MS;
   const fade = show
-    ? `opacity ${REVEAL_MS}ms ${REVEAL_EASE} ${REVEAL_DELAY_MS}ms`
-    : `opacity ${FADE_OUT_MS}ms ease-out`;
+    ? `opacity ${REVEAL_MS - 80}ms ${REVEAL_EASE} ${contentDelay}ms`
+    : `opacity ${Math.round(FADE_OUT_MS * 0.6)}ms ease-out`;
   return (
     <div
       role="region"
@@ -109,19 +127,30 @@ const MapCard = memo(function MapCard({ index, label, show, isDark, content, scr
         transition: show ? "visibility 0s" : `visibility 0s linear ${FADE_OUT_MS}ms`,
       }}
     >
+      {/* Velo: desenfoca y tiñe el mapa; forma parte de la transición de abrir y cerrar */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 will-change-[backdrop-filter]"
+        style={{
+          backdropFilter: veilFilter,
+          WebkitBackdropFilter: veilFilter,
+          backgroundColor: `rgba(${veilColor}, ${show ? veilAlpha : 0})`,
+          transition: veilTransition,
+        }}
+      />
+
       <div
         ref={show ? scrollRef : undefined}
-        className={`map-card absolute inset-0 overflow-y-auto shadow-2xl backdrop-blur-md
-          ${isDark ? "bg-night-900/85 text-night-100" : "bg-white/85 text-parchment-900"}`}
+        className={`map-card absolute inset-0 overflow-y-auto ${isDark ? "text-night-100" : "text-parchment-900"}`}
         style={{ opacity: show ? 1 : 0, transition: fade }}
       >
         <div
           className="max-w-xl xl:max-w-2xl mx-auto min-h-full flex flex-col justify-center py-14"
           style={{
-            transform: show ? "translateY(0)" : "translateY(14px)",
+            transform: show ? "translateY(0)" : "translateY(10px)",
             transition: show
-              ? `transform ${REVEAL_MS + 140}ms ${REVEAL_EASE} ${REVEAL_DELAY_MS}ms`
-              : `transform ${FADE_OUT_MS}ms ease-in`,
+              ? `transform ${REVEAL_MS + 120}ms ${REVEAL_EASE} ${contentDelay}ms`
+              : `transform ${Math.round(FADE_OUT_MS * 0.6)}ms ease-in`,
           }}
         >
           <SectionContent index={index} isDark={isDark} content={content} />
