@@ -25,8 +25,6 @@ describe("validación de bloques", () => {
     subtitle: "x",
     cta1: "a",
     cta2: "b",
-    ctaChapter: "c",
-    ctaBuy: "d",
   };
 
   it("acepta datos válidos y recorta espacios", () => {

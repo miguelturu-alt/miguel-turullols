@@ -1,9 +1,9 @@
 import { Hero } from "@/components/Hero";
 import { ScrollMap } from "@/components/ScrollMap";
-import { getBlock, getBooks, getCharacters, getCuriosities, getMythologies } from "@/lib/content/queries";
+import { getBlock, getCharacters, getCuriosities } from "@/lib/content/queries";
 
 export default async function Home() {
-  const [hero, map, theme, author, books, characters, news, curiosities, contact, allCharacters, curiosityItems, allBooks] =
+  const [hero, map, theme, author, books, characters, news, curiosities, contact, allCharacters, curiosityItems] =
     await Promise.all([
       getBlock("home.hero"),
       getBlock("home.map"),
@@ -16,18 +16,11 @@ export default async function Home() {
       getBlock("home.contact"),
       getCharacters(),
       getCuriosities(),
-      getMythologies().then(async (ms) => (await Promise.all(ms.map((m) => getBooks(m.id)))).flat()),
     ]);
-
-  // Libro destacado en la portada: el primero publicado que tenga portada.
-  const featured = allBooks.find((b) => b.coverUrl);
-  const heroBook = featured
-    ? { title: featured.title, coverUrl: featured.coverUrl, coverAlt: featured.coverAlt, amazonUrl: featured.amazonUrl }
-    : null;
 
   return (
     <>
-      <Hero content={hero} book={heroBook} chapterUrl={contact.pdfUrl} />
+      <Hero content={hero} />
       <ScrollMap
         content={{
           map,
@@ -42,7 +35,6 @@ export default async function Home() {
           curiosities,
           curiosityItems: curiosityItems.map(({ id, theme, emoji, title, fact }) => ({ id, theme, emoji, title, fact })),
           contact,
-          chapterCta: hero.ctaChapter,
         }}
       />
     </>

@@ -20,8 +20,6 @@ export interface MapContent {
   curiosities: BlockMap["home.curiosities"];
   curiosityItems: Pick<Curiosity, "id" | "theme" | "emoji" | "title" | "fact">[];
   contact: BlockMap["home.contact"];
-  /** Texto del botón «descargar capítulo gratis» (viene del bloque de la portada). */
-  chapterCta: string;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -39,7 +37,7 @@ export function SectionContent({
 }) {
   switch (index) {
     case 0: return <AuthorCard isDark={isDark} content={content.author} />;
-    case 1: return <BooksCard isDark={isDark} content={content.books} chapterUrl={content.contact.pdfUrl} chapterCta={content.chapterCta} />;
+    case 1: return <BooksCard isDark={isDark} content={content.books} />;
     case 2: return <CharactersCard isDark={isDark} content={content.characters} featured={content.featuredCharacters} />;
     case 3: return <NewsCard isDark={isDark} content={content.news} />;
     case 4: return <CuriositiesCard isDark={isDark} content={content.curiosities} items={content.curiosityItems} />;
@@ -63,13 +61,6 @@ const ctaPrimary = (isDark: boolean) =>
   `${ctaBase} shadow-lg hover:shadow-xl text-white ${
     isDark ? "bg-night-600 hover:bg-night-700" : "bg-myth-500 hover:bg-myth-600"
   }`;
-const ctaSecondary = (isDark: boolean) =>
-  `${ctaBase} border-2 ${
-    isDark
-      ? "border-night-300 text-night-100 hover:bg-night-800"
-      : "border-myth-500 text-myth-700 hover:bg-myth-50"
-  }`;
-
 const downloadIcon = (
   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -108,17 +99,7 @@ function AuthorCard({ isDark, content }: { isDark: boolean; content: BlockMap["h
 }
 
 /* ── Books ── */
-function BooksCard({
-  isDark,
-  content,
-  chapterUrl,
-  chapterCta,
-}: {
-  isDark: boolean;
-  content: BlockMap["home.books"];
-  chapterUrl: string;
-  chapterCta: string;
-}) {
+function BooksCard({ isDark, content }: { isDark: boolean; content: BlockMap["home.books"] }) {
   return (
     <div className="p-6 sm:p-8 xl:p-10 space-y-5">
       <div>
@@ -130,18 +111,10 @@ function BooksCard({
         html={content.body}
         className={`text-base lg:text-lg leading-relaxed ${isDark ? "text-night-200" : "text-parchment-800"}`}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/libros" className={ctaPrimary(isDark)}>
-          {content.cta}
-          {arrowRight}
-        </Link>
-        {chapterUrl && chapterCta && (
-          <a href={safeSrc(chapterUrl)} download className={ctaSecondary(isDark)}>
-            {downloadIcon}
-            {chapterCta}
-          </a>
-        )}
-      </div>
+      <Link href="/libros" className={ctaPrimary(isDark)}>
+        {content.cta}
+        {arrowRight}
+      </Link>
     </div>
   );
 }

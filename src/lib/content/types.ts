@@ -13,8 +13,6 @@ export interface BlockMap {
     subtitle: string;
     cta1: string;
     cta2: string;
-    ctaChapter: string;
-    ctaBuy: string;
   };
   "home.map": {
     author: string;

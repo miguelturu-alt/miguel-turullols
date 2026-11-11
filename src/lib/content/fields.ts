@@ -207,8 +207,6 @@ export const BLOCKS: BlockDef[] = [
       ta("subtitle", "Subtítulo", { max: 500 }),
       t("cta1", "Texto del primer botón", { required: true }),
       t("cta2", "Texto del segundo botón", { required: true }),
-      t("ctaChapter", "Botón de descarga del capítulo gratis"),
-      t("ctaBuy", "Botón de compra (Amazon)"),
     ],
   },
   {

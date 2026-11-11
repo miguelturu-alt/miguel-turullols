@@ -15,13 +15,13 @@ export default async function LibrosPage() {
 
   return (
     <div
-      className="relative min-h-screen bg-parchment-50 dark:bg-night-950 pt-28 pb-32 px-4
+      className="relative min-h-screen bg-parchment-50 dark:bg-night-950 pt-6 md:pt-28 pb-32 px-4
         transition-colors duration-300"
     >
       <EditButton
         title="Libros"
         sections={[{ label: "Texto", kind: "block", key: "page.books" }, { label: "Mitologías", kind: "collection", name: "mythologies" }]}
-        className="absolute top-24 right-4"
+        className="absolute top-4 md:top-24 right-4"
       />
       <div className="max-w-3xl mx-auto">
         {/* Back link */}

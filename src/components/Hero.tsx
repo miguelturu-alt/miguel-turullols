@@ -1,18 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef } from "react";
 import type { BlockMap } from "@/lib/content/types";
 import { EditButton } from "@/components/admin/EditButton";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { canOptimize, safeSrc } from "@/lib/content/image";
-
-export interface HeroBook {
-  title: string;
-  coverUrl: string;
-  coverAlt: string;
-  amazonUrl: string;
-}
 
 const primaryCta =
   "inline-flex items-center justify-center gap-2 px-6 py-3 sm:px-8 sm:py-4 rounded-xl " +
@@ -28,39 +19,39 @@ const secondaryCta =
   "text-azure-800 dark:text-night-200 bg-white/60 dark:bg-night-900/50 " +
   "hover:bg-white dark:hover:bg-night-800 transition-colors duration-200";
 
-const quietLink =
-  "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-base font-semibold underline underline-offset-4 " +
-  "text-azure-800 dark:text-night-200 hover:text-azure-600 dark:hover:text-night-100 transition-colors";
-
-export function Hero({
-  content,
-  book,
-  chapterUrl,
-}: {
-  content: BlockMap["home.hero"];
-  book?: HeroBook | null;
-  chapterUrl?: string;
-}) {
-  const [scrollY, setScrollY] = useState(0);
+export function Hero({ content }: { content: BlockMap["home.hero"] }) {
+  const sectionRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
 
+  // Parallax sin re-render: el scroll solo actualiza la variable CSS --sy de la sección.
   useEffect(() => {
-    if (reduced) return;
-    function handleScroll() {
-      setScrollY(window.scrollY);
+    const el = sectionRef.current;
+    if (!el || reduced) {
+      el?.style.setProperty("--sy", "0");
+      return;
     }
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // Más allá de la altura de la portada el valor ya no se ve: se deja de actualizar.
+      el.style.setProperty("--sy", String(Math.min(window.scrollY, window.innerHeight)));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [reduced]);
-
-  const y = reduced ? 0 : scrollY;
-  const hasChapter = Boolean(chapterUrl);
-  const hasBuy = Boolean(book?.amazonUrl);
 
   return (
     <section
+      ref={sectionRef}
       id="inicio"
-      className="hero-viewport snap-start relative flex items-center justify-center overflow-hidden py-8 lg:py-0"
+      className="hero-viewport snap-start relative flex items-center justify-center overflow-hidden"
       aria-label="Sección de bienvenida"
     >
       <EditButton title="Portada" sections={[{ label: "Texto", kind: "block", key: "home.hero" }]} className="absolute top-4 right-4" />
@@ -107,7 +98,7 @@ export function Hero({
               left: `${(i * 53 + 7) % 100}%`,
               animationDelay: `${(i * 0.3) % 3}s`,
               animationDuration: `${1.5 + (i % 4) * 0.7}s`,
-              transform: `translateY(${y * (0.01 + (i % 3) * 0.005)}px)`,
+              transform: `translateY(calc(var(--sy, 0) * ${0.01 + (i % 3) * 0.005}px))`,
             }}
           />
         ))}
@@ -115,75 +106,41 @@ export function Hero({
 
       {/* Main content */}
       <div
-        className={`relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 lg:pb-24 grid items-center gap-6 lg:gap-14
-          text-center ${book ? "lg:grid-cols-[1.15fr_0.85fr] lg:text-left" : ""}`}
-        style={{ transform: `translateY(${y * 0.3}px)` }}
+        className="relative z-10 text-center px-4 max-w-4xl mx-auto pb-24 will-change-transform"
+        style={{ transform: "translateY(calc(var(--sy, 0) * 0.3px))" }}
       >
-        <div className={book ? "" : "max-w-4xl mx-auto"}>
-          <h1 className="font-display text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-tight text-balance">
-            <span className="block text-azure-800 dark:text-night-300 drop-shadow-md">
-              {content.line1}
-            </span>
-            <span className="block text-azure-600 dark:text-night-400 drop-shadow-lg">
-              {content.line2}
-            </span>
-          </h1>
+        <h1 className="font-display text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-tight text-balance">
+          <span className="block text-azure-800 dark:text-night-300 drop-shadow-md">
+            {content.line1}
+          </span>
+          <span className="block text-azure-600 dark:text-night-400 drop-shadow-lg">
+            {content.line2}
+          </span>
+        </h1>
 
-          <p className={`mt-4 sm:mt-6 text-lg sm:text-xl md:text-2xl font-normal
-            text-parchment-900 dark:text-night-100 max-w-2xl text-balance ${book ? "mx-auto lg:mx-0" : "mx-auto"}`}>
-            {content.subtitle}
-          </p>
+        <p className="mt-4 sm:mt-6 text-lg sm:text-xl md:text-2xl
+          text-parchment-900 dark:text-night-100 max-w-2xl mx-auto text-balance">
+          {content.subtitle}
+        </p>
 
-          <div className={`mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4
-            ${book ? "lg:justify-start" : ""}`}>
-            {hasChapter && (
-              <a href={safeSrc(chapterUrl!)} download className={primaryCta}>
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                {content.ctaChapter}
-              </a>
-            )}
-            {hasBuy && (
-              <a href={book!.amazonUrl} target="_blank" rel="noopener noreferrer" className={hasChapter ? secondaryCta : primaryCta}>
-                {content.ctaBuy}
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-                <span className="sr-only">(se abre en una pestaña nueva)</span>
-              </a>
-            )}
-          </div>
-
-          <div className={`mt-3 flex flex-wrap items-center justify-center gap-x-2 ${book ? "lg:justify-start" : ""}`}>
-            <a href="#sobre-el-autor" className={quietLink}>{content.cta1}</a>
-            <span aria-hidden="true" className="text-parchment-700 dark:text-night-400">·</span>
-            <a href="#libros" className={quietLink}>{content.cta2}</a>
-          </div>
+        <div className="mt-6 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <a href="#sobre-el-autor" className={primaryCta}>
+            {content.cta1}
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </a>
+          <a href="#libros" className={secondaryCta}>
+            {content.cta2}
+          </a>
         </div>
-
-        {book && (
-          <figure className="order-first lg:order-last mx-auto motion-safe:animate-slide-up">
-            <Image
-              src={book.coverUrl}
-              unoptimized={!canOptimize(book.coverUrl)}
-              alt={book.coverAlt || `Portada de ${book.title}`}
-              width={400}
-              height={600}
-              priority
-              className="w-28 sm:w-40 lg:w-72 h-auto rounded-2xl shadow-2xl ring-1 ring-black/10"
-              sizes="(max-width: 640px) 112px, (max-width: 1024px) 160px, 288px"
-            />
-          </figure>
-        )}
       </div>
 
       {/* Scroll indicator — fades out as user starts scrolling */}
       <div
         className="absolute bottom-6 left-0 right-0 flex flex-col items-center gap-1
-          text-parchment-800 dark:text-night-300 motion-safe:animate-float pointer-events-none
-          transition-opacity duration-300"
-        style={{ opacity: Math.max(0, 1 - y / 80) }}
+          text-parchment-800 dark:text-night-300 motion-safe:animate-float pointer-events-none"
+        style={{ opacity: "max(0, calc(1 - var(--sy, 0) / 80))" }}
         aria-hidden="true"
       >
         <span className="text-xs font-semibold tracking-widest uppercase">Desliza</span>

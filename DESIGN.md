@@ -154,7 +154,7 @@ Hybrid. Surfaces rest flat or with a small shadow (`shadow-sm` to `shadow-md`) a
 - **Resting** (`shadow-sm`): primary buttons.
 - **Raised** (`shadow-md` / `shadow-lg`): CTAs, round map controls, book covers.
 - **Hover lift** (`shadow-xl`, with `-translate-y-0.5` or `-translate-y-1.5`): cards and CTAs on hover.
-- **Map panel** (`shadow-2xl` + `backdrop-blur-xl`): the card that opens at each port.
+- **Map panel** (`shadow-2xl` + `backdrop-blur-md`): the card that opens at each port. Its opacity is animated on the blurred panel itself, never on a parent, or the blur pops in at the end of the fade.
 
 ### Named Rules
 **The Glass-Over-Map Rule.** Panels over the map are translucent and blurred; never an opaque slab that hides the voyage.

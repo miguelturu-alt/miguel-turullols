@@ -17,13 +17,13 @@ export default async function AutorPage() {
 
   return (
     <div
-      className="relative min-h-screen bg-parchment-50 dark:bg-night-950 pt-28 pb-32 px-4
+      className="relative min-h-screen bg-parchment-50 dark:bg-night-950 pt-6 md:pt-28 pb-32 px-4
         transition-colors duration-300"
     >
       <EditButton
         title="Sobre el autor"
         sections={[{ label: "Texto", kind: "block", key: "page.author" }]}
-        className="absolute top-24 right-4"
+        className="absolute top-4 md:top-24 right-4"
       />
       <div className="max-w-4xl mx-auto">
         {/* Back link */}

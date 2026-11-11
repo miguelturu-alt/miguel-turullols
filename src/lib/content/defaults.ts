@@ -15,8 +15,6 @@ export const BLOCK_DEFAULTS: BlockMap = {
       "Aventuras, criaturas mitológicas, viajes imposibles, héroes despistados y monstruos enormes… Prepara tu espada y súbete a bordo.",
     cta1: "Conoce al autor",
     cta2: "Ver libros",
-    ctaChapter: "Descargar capítulo gratis",
-    ctaBuy: "Comprar en Amazon",
   },
   "home.map": {
     author: "El Autor",

@@ -94,7 +94,7 @@ export function Header({
         id="mobile-menu"
         aria-label="Menú móvil"
         aria-hidden={!menuOpen}
-        className={`md:hidden overflow-hidden
+        className={`md:hidden absolute top-full inset-x-0 overflow-hidden shadow-lg
           border-parchment-200/50 dark:border-night-700/50
           bg-parchment-50/95 dark:bg-night-950/95 backdrop-blur-md
           transition-[max-height,opacity] duration-300 ease-in-out
