@@ -4,6 +4,7 @@ import { EditButton } from "@/components/admin/EditButton";
 import type { Metadata } from "next";
 import { canOptimize, safeSrc } from "@/lib/content/image";
 import { getBlock, getCharacters } from "@/lib/content/queries";
+import { PersonalityQuiz } from "@/components/PersonalityQuiz";
 
 export const metadata: Metadata = {
   title: "Personajes — Miguel Turullols",
@@ -115,6 +116,11 @@ export default async function PersonajesPage() {
             </div>
           ))}
         </div>
+
+        {/* Personality test */}
+        <section id="test" className="mt-20 scroll-mt-28">
+          <PersonalityQuiz />
+        </section>
       </div>
     </div>
   );
