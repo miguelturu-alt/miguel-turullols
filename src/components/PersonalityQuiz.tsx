@@ -1,7 +1,3 @@
-line1
-  if (x) {
-    y();
-  }
 "use client";
 
 import Link from "next/link";
